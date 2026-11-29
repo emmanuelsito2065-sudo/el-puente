@@ -45,7 +45,7 @@ export function evaluateShift(
 ): ConflictReport {
   const errors: string[] = [];
   const warnings: string[] = [];
-  const others = existing.filter((e) => e.id !== candidate.id);
+  const others = candidate.id ? existing.filter((e) => e.id !== candidate.id) : existing;
   for (const e of others) if (overlaps(candidate, e)) errors.push(`Se traslapa con otro turno (${e.start.toISOString()}).`);
   for (const d of daysOff) if (overlaps(candidate, d)) errors.push(`El empleado tiene ${d.label} aprobado en esa fecha.`);
   for (const e of others) {
