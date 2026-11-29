@@ -1119,6 +1119,7 @@ model FinancialTransaction {
   concept          String
   description      String?
   settlement       Settlement        @default(PAID)
+  dueDate          DateTime?         @db.Date // vencimiento de operaciones a crédito
   affectsCash      Boolean
   accountId        String?
   counterAccountId String?

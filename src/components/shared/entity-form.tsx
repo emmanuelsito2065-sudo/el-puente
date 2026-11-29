@@ -56,7 +56,14 @@ export function EntityForm({ fields, action, defaultValues, hidden, submitLabel 
   const router = useRouter();
   const initial = React.useMemo(() => {
     const v: Record<string, unknown> = {};
-    for (const f of fields) v[f.name] = defaultValues?.[f.name] ?? (f.type === "checkbox" ? false : f.type === "multicheck" ? [] : "");
+    for (const f of fields) {
+      const val = defaultValues?.[f.name] ?? (f.type === "checkbox" ? false : f.type === "multicheck" ? [] : "");
+      // Soporta nombres anidados ("scores.abc") construyendo objetos para react-hook-form
+      const parts = f.name.split(".");
+      let cur = v;
+      parts.slice(0, -1).forEach((k) => { cur[k] = (cur[k] as Record<string, unknown>) ?? {}; cur = cur[k] as Record<string, unknown>; });
+      cur[parts[parts.length - 1]!] = val;
+    }
     return v;
   }, [fields, defaultValues]);
   const form = useForm<FieldValues>({ defaultValues: initial });
@@ -76,6 +83,9 @@ export function EntityForm({ fields, action, defaultValues, hidden, submitLabel 
       return;
     }
     toast.success(res.message ?? successMessage);
+    const extra = res.data as { warnings?: string[]; skippedCount?: number; skipped?: string[] } | undefined;
+    if (extra?.warnings?.length) toast.warning(`Advertencias: ${extra.warnings.join(" ")}`, { duration: 10000 });
+    if (extra?.skippedCount) toast.warning(`${extra.skippedCount} asignación(es) omitida(s): ${extra.skipped?.slice(0, 3).join(" | ")}`, { duration: 12000 });
     onSuccess?.(res.data);
     const id = (res.data as { id?: string } | undefined)?.id;
     if (redirectTo) router.push(redirectWithId && id ? `${redirectTo}${id}` : redirectTo);
@@ -86,8 +96,8 @@ export function EntityForm({ fields, action, defaultValues, hidden, submitLabel 
     <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-4">
       <div className={cn("grid gap-4", columns === 2 && "sm:grid-cols-2")}>
         {fields.map((f, idx) => {
-          if (f.showIf && !f.showIf.in.includes(String(values[f.showIf.field] ?? ""))) return null;
-          const err = form.formState.errors[f.name]?.message as string | undefined;
+          if (f.showIf && !f.showIf.in.includes(String((values as Record<string, unknown>)[f.showIf.field] ?? ""))) return null;
+          const err = (f.name.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], form.formState.errors) as { message?: string } | undefined)?.message;
           const id = `f-${f.name}-${idx}`;
           const rules = {
             required: f.required && f.type !== "checkbox" ? `${f.label} es obligatorio.` : false,
