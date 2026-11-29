@@ -10,6 +10,7 @@ import { SETTINGS_BY_KEY } from "@/lib/settings-registry";
 import { formatDate } from "@/lib/dates";
 import { fullName } from "@/lib/utils";
 import type { FieldDef } from "@/components/shared/entity-form";
+import { formValues } from "@/lib/form-values";
 
 export const metadata = { title: "Empresa y sucursales" };
 
@@ -27,6 +28,19 @@ export default async function CompanyPage() {
     }),
     employeeOptions(ctx),
   ]);
+
+  const orgFields: FieldDef[] = [
+              { name: "name", label: "Nombre comercial", required: true },
+              { name: "legalName", label: "Razón social" },
+              { name: "rfc", label: "RFC" },
+              { name: "taxRegime", label: "Régimen fiscal" },
+              { name: "address", label: "Domicilio fiscal", full: true },
+              { name: "phone", label: "Teléfono", type: "tel" },
+              { name: "email", label: "Correo", type: "email" },
+              { name: "website", label: "Sitio web" },
+              { name: "timezone", label: "Zona horaria", type: "select", options: tzOptions, required: true },
+              { name: "adminHours", label: "Horario administrativo" },
+            ];
 
   const branchFields: FieldDef[] = [
     { name: "code", label: "Código interno", required: true, placeholder: "P. ej. CENTRO" },
@@ -54,19 +68,8 @@ export default async function CompanyPage() {
             triggerIcon="edit"
             triggerVariant="secondary"
             action={updateOrganizationAction}
-            defaultValues={org}
-            fields={[
-              { name: "name", label: "Nombre comercial", required: true },
-              { name: "legalName", label: "Razón social" },
-              { name: "rfc", label: "RFC" },
-              { name: "taxRegime", label: "Régimen fiscal" },
-              { name: "address", label: "Domicilio fiscal", full: true },
-              { name: "phone", label: "Teléfono", type: "tel" },
-              { name: "email", label: "Correo", type: "email" },
-              { name: "website", label: "Sitio web" },
-              { name: "timezone", label: "Zona horaria", type: "select", options: tzOptions, required: true },
-              { name: "adminHours", label: "Horario administrativo" },
-            ]}
+            defaultValues={formValues(org, orgFields)}
+            fields={orgFields}
           />
         ) : null}
       >

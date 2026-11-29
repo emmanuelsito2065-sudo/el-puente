@@ -1,3 +1,4 @@
+import { formValues } from "@/lib/form-values";
 import { requirePage } from "@/server/context";
 import { can } from "@/server/authz";
 import { db } from "@/server/db";
@@ -52,7 +53,7 @@ export default async function DepartmentsPage({ searchParams }: { searchParams: 
               <div className="flex justify-end gap-1">
                 {can(ctx, "structure:edit", d.branchId) && !d.archivedAt && (
                   <FormDialog title="Editar departamento" triggerLabel="Editar" triggerIcon="none" triggerVariant="ghost" triggerSize="sm" action={saveDepartmentAction} fields={fields} hidden={{ id: d.id }}
-                    defaultValues={{ ...d, branchId: d.branchId ?? "CORPORATE", parentId: d.parentId ?? "" }} />
+                    defaultValues={formValues(d, fields, { branchId: d.branchId ?? "CORPORATE" })} />
                 )}
                 {can(ctx, d.archivedAt ? "structure:restore" : "structure:archive", d.branchId) && (
                   <ConfirmAction action={archiveDepartmentAction} payload={{ id: d.id, archived: !d.archivedAt }} label={d.archivedAt ? "Restaurar" : "Archivar"} title={d.archivedAt ? "Restaurar departamento" : "Archivar departamento"} message="El historial se conserva." variant="ghost" />

@@ -11,7 +11,9 @@ import { branchIndicators } from "@/modules/organization/service";
 import { employeeOptions } from "@/server/services/lookups";
 import { listResolvedSettings } from "@/server/services/settings";
 import { SETTINGS_BY_KEY } from "@/lib/settings-registry";
-import { formatDate, toDateInput } from "@/lib/dates";
+import { formatDate } from "@/lib/dates";
+import type { FieldDef } from "@/components/shared/entity-form";
+import { formValues } from "@/lib/form-values";
 import { fullName } from "@/lib/utils";
 import { label } from "@/lib/labels";
 import { Badge } from "@/components/ui";
@@ -29,6 +31,18 @@ export default async function BranchPage({ params }: { params: Promise<{ id: str
   ]);
   const overrides = settings.filter((s) => s.source === "BRANCH_OVERRIDE");
   const canEdit = can(ctx, "organization:edit", b.id);
+  const branchFields: FieldDef[] = [
+                  { name: "code", label: "Código interno", required: true },
+                  { name: "name", label: "Nombre", required: true },
+                  { name: "address", label: "Dirección", full: true },
+                  { name: "phone", label: "Teléfono", type: "tel" },
+                  { name: "email", label: "Correo", type: "email" },
+                  { name: "openedAt", label: "Fecha de apertura", type: "date" },
+                  { name: "timezone", label: "Zona horaria propia", type: "select", options: SETTINGS_BY_KEY["general.timezone"]!.options!, emptyLabel: "Heredar de la organización" },
+                  { name: "managerEmployeeId", label: "Responsable", type: "select", options: empOpts, emptyLabel: "Sin asignar" },
+                  { name: "adminHours", label: "Horario administrativo" },
+                  { name: "notes", label: "Notas", type: "textarea" },
+                ];
   const canCorp = can(ctx, "organization:edit", null);
 
   return (
@@ -44,19 +58,8 @@ export default async function BranchPage({ params }: { params: Promise<{ id: str
               <FormDialog
                 title="Editar sucursal" triggerLabel="Editar" triggerIcon="edit" triggerVariant="secondary" action={saveBranchAction}
                 hidden={{ id: b.id }}
-                defaultValues={{ ...b, openedAt: toDateInput(b.openedAt), timezone: b.timezone ?? "", managerEmployeeId: b.managerEmployeeId ?? "" }}
-                fields={[
-                  { name: "code", label: "Código interno", required: true },
-                  { name: "name", label: "Nombre", required: true },
-                  { name: "address", label: "Dirección", full: true },
-                  { name: "phone", label: "Teléfono", type: "tel" },
-                  { name: "email", label: "Correo", type: "email" },
-                  { name: "openedAt", label: "Fecha de apertura", type: "date" },
-                  { name: "timezone", label: "Zona horaria propia", type: "select", options: SETTINGS_BY_KEY["general.timezone"]!.options!, emptyLabel: "Heredar de la organización" },
-                  { name: "managerEmployeeId", label: "Responsable", type: "select", options: empOpts, emptyLabel: "Sin asignar" },
-                  { name: "adminHours", label: "Horario administrativo" },
-                  { name: "notes", label: "Notas", type: "textarea" },
-                ]}
+                defaultValues={formValues(b, branchFields)}
+                fields={branchFields}
               />
             )}
             {canCorp && b.status === "ACTIVE" && (

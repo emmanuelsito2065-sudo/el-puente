@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { formValues } from "@/lib/form-values";
 import { requirePage } from "@/server/context";
 import { can, canRead } from "@/server/authz";
 import { db } from "@/server/db";
@@ -40,7 +41,7 @@ export default async function PositionDetail({ params }: { params: Promise<{ id:
         </div>
         <div className="flex gap-2">
           {canEdit && <FormDialog wide title="Editar puesto" triggerLabel="Editar" triggerIcon="edit" triggerVariant="secondary" action={savePositionAction} hidden={{ id: p.id }} fields={positionFields(bopts, dopts, popts.filter((o) => o.value !== p.id))}
-            defaultValues={{ ...p, branchId: p.branchId ?? "CORPORATE", departmentId: p.departmentId ?? "", reportsToId: p.reportsToId ?? "", headcount: String(p.headcount) }} />}
+            defaultValues={formValues(p, positionFields(bopts, dopts, popts), { branchId: p.branchId ?? "CORPORATE" })} />}
           {can(ctx, p.archivedAt ? "structure:restore" : "structure:archive", p.branchId) && (
             <ConfirmAction action={archivePositionAction} payload={{ id: p.id, archived: !p.archivedAt }} label={p.archivedAt ? "Restaurar" : "Archivar"} title={p.archivedAt ? "Restaurar puesto" : "Archivar puesto"} message="El historial se conserva." />
           )}
@@ -72,7 +73,7 @@ export default async function PositionDetail({ params }: { params: Promise<{ id:
                     </div>
                     {canEdit && (
                       <div className="flex gap-1">
-                        <FormDialog title="Editar responsabilidad" triggerLabel="Editar" triggerIcon="none" triggerVariant="ghost" triggerSize="sm" columns={1} action={saveResponsibilityAction} hidden={{ id: r.id, positionId: p.id }} defaultValues={{ ...r, evidence: r.evidence ?? "" }} fields={respFields} />
+                        <FormDialog title="Editar responsabilidad" triggerLabel="Editar" triggerIcon="none" triggerVariant="ghost" triggerSize="sm" columns={1} action={saveResponsibilityAction} hidden={{ id: r.id, positionId: p.id }} defaultValues={formValues(r, respFields)} fields={respFields} />
                         <ConfirmAction action={deleteResponsibilityAction} payload={{ id: r.id }} label="Quitar" title="Quitar responsabilidad" message="Se eliminará de la descripción del puesto (queda registro en el historial)." variant="ghost" />
                       </div>
                     )}
