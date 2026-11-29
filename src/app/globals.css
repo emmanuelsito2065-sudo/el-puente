@@ -1,0 +1,62 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-canvas text-ink antialiased;
+    font-feature-settings: "cv11", "ss01";
+  }
+  :focus-visible {
+    @apply outline-none ring-2 ring-brand/40 ring-offset-1;
+  }
+  h1, h2, h3 {
+    @apply tracking-tight;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-lg border border-border bg-white shadow-card;
+  }
+  .field-label {
+    @apply mb-1 block text-sm font-medium text-ink;
+  }
+  .input-base {
+    @apply block w-full rounded-md border border-border bg-white px-3 py-2 text-sm text-ink placeholder:text-muted
+      focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 disabled:cursor-not-allowed disabled:bg-gray-50;
+  }
+  .prose-content {
+    @apply whitespace-pre-wrap text-sm leading-relaxed text-ink;
+  }
+}
+
+/* FullCalendar: integración con la identidad visual */
+.fc {
+  --fc-border-color: #e5e7eb;
+  --fc-today-bg-color: #fdecec;
+  --fc-button-bg-color: #ffffff;
+  --fc-button-text-color: #171717;
+  --fc-button-border-color: #e5e7eb;
+  --fc-button-hover-bg-color: #f7f8fa;
+  --fc-button-hover-border-color: #d1d5db;
+  --fc-button-active-bg-color: #c62828;
+  --fc-button-active-border-color: #c62828;
+  font-size: 0.85rem;
+}
+.fc .fc-button-primary:not(:disabled).fc-button-active {
+  color: #fff;
+}
+.fc .fc-toolbar-title {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+@media (max-width: 640px) {
+  .fc .fc-toolbar {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+}
