@@ -1,0 +1,2334 @@
+// =====================================================================
+// EL PUENTE BUSINESS MANAGEMENT — Modelo de datos
+// PostgreSQL es la fuente única de verdad. Importes: Decimal(14,2).
+// Convenciones:
+//   * branchId = null  => registro corporativo (aplica a toda la organización)
+//   * archivedAt       => archivado lógico; nunca se borra historial
+//   * scopeKey         => branchId ?? "ORG" (para unicidad con nulos)
+// Ver docs/DATABASE.md para relaciones y decisiones.
+// =====================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------
+// ORGANIZACIÓN Y SUCURSALES
+// ---------------------------------------------------------------------
+
+model Organization {
+  id         String   @id @default(cuid())
+  name       String
+  legalName  String?
+  rfc        String?
+  taxRegime  String?
+  address    String?
+  phone      String?
+  email      String?
+  website    String?
+  timezone   String   @default("America/Mazatlan")
+  currency   String   @default("MXN")
+  locale     String   @default("es-MX")
+  adminHours String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  branches Branch[]
+  users    User[]
+  roles    Role[]
+  settings Setting[]
+}
+
+enum BranchStatus {
+  ACTIVE
+  SUSPENDED
+  ARCHIVED
+}
+
+model Branch {
+  id                String       @id @default(cuid())
+  organizationId    String
+  code              String
+  name              String
+  address           String?
+  phone             String?
+  email             String?
+  status            BranchStatus @default(ACTIVE)
+  openedAt          DateTime?    @db.Date
+  timezone          String?
+  adminHours        String?
+  notes             String?
+  managerEmployeeId String?      @unique
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  archivedAt        DateTime?
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  manager      Employee?    @relation("BranchManager", fields: [managerEmployeeId], references: [id], onDelete: SetNull)
+  employees    Employee[]   @relation("EmployeeBranch")
+  userRoles    UserRole[]
+
+  @@unique([organizationId, code])
+  @@index([organizationId, status])
+}
+
+// Configuración heredable: valor corporativo (branchId null) y excepciones explícitas por sucursal
+model Setting {
+  id             String   @id @default(cuid())
+  organizationId String
+  branchId       String?
+  scopeKey       String // branchId ?? "ORG"
+  key            String
+  value          Json
+  reason         String?
+  updatedById    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+
+  @@unique([organizationId, scopeKey, key])
+  @@index([organizationId, key])
+}
+
+model SettingHistory {
+  id             String   @id @default(cuid())
+  organizationId String
+  branchId       String?
+  key            String
+  action         String // SET | OVERRIDE | RESET_TO_INHERITED
+  oldValue       Json?
+  newValue       Json?
+  reason         String?
+  changedById    String?
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, key, createdAt])
+}
+
+// ---------------------------------------------------------------------
+// USUARIOS, ROLES Y PERMISOS
+// ---------------------------------------------------------------------
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+model User {
+  id                 String     @id @default(cuid())
+  organizationId     String
+  email              String     @unique
+  name               String
+  passwordHash       String
+  status             UserStatus @default(ACTIVE)
+  employeeId         String?    @unique
+  mustChangePassword Boolean    @default(false)
+  failedLoginCount   Int        @default(0)
+  lockedUntil        DateTime?
+  lastLoginAt        DateTime?
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  organization  Organization   @relation(fields: [organizationId], references: [id])
+  employee      Employee?      @relation(fields: [employeeId], references: [id], onDelete: SetNull)
+  sessions      Session[]
+  roles         UserRole[]
+  notifications Notification[]
+
+  @@index([organizationId])
+}
+
+model Session {
+  id         String   @id // SHA-256 del token; el token en claro solo vive en la cookie
+  userId     String
+  expiresAt  DateTime
+  ip         String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Role {
+  id             String   @id @default(cuid())
+  organizationId String
+  key            String
+  name           String
+  description    String?
+  isSystem       Boolean  @default(false)
+  level          Int      @default(10) // nivel de responsabilidad: mayor = más autoridad
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization     @relation(fields: [organizationId], references: [id])
+  permissions  RolePermission[]
+  users        UserRole[]
+
+  @@unique([organizationId, key])
+}
+
+model Permission {
+  id          String @id @default(cuid())
+  key         String @unique // modulo:accion
+  module      String
+  action      String
+  description String
+
+  roles RolePermission[]
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+// Asignación de rol con ámbito: branchId null => toda la organización
+model UserRole {
+  id        String   @id @default(cuid())
+  userId    String
+  roleId    String
+  branchId  String?
+  scopeKey  String
+  createdAt DateTime @default(now())
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role    @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  branch Branch? @relation(fields: [branchId], references: [id])
+
+  @@unique([userId, roleId, scopeKey])
+  @@index([userId])
+}
+
+model RateLimitBucket {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+}
+
+// ---------------------------------------------------------------------
+// IDENTIDAD CORPORATIVA
+// ---------------------------------------------------------------------
+
+enum IdentityType {
+  HISTORY
+  BACKGROUND
+  PURPOSE
+  MISSION
+  VISION
+  VALUES
+  PHILOSOPHY
+  CULTURE
+  DNA
+  MANIFESTO
+  CODE_OF_CONDUCT
+  GENERAL_POLICIES
+  SERVICE_PRINCIPLES
+  CORPORATE_OBJECTIVES
+  VISUAL_IDENTITY
+  LOGO
+  COLORS
+  TYPOGRAPHY
+  BRAND_MANUAL
+}
+
+enum PublishStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model IdentityItem {
+  id             String        @id @default(cuid())
+  organizationId String
+  branchId       String?
+  type           IdentityType
+  title          String
+  content        String
+  status         PublishStatus @default(DRAFT)
+  currentVersion Int           @default(1)
+  publishedAt    DateTime?
+  publishedById  String?
+  createdById    String?
+  updatedById    String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  archivedAt     DateTime?
+
+  versions IdentityVersion[]
+
+  @@index([organizationId, type])
+}
+
+model IdentityVersion {
+  id          String        @id @default(cuid())
+  itemId      String
+  version     Int
+  title       String
+  content     String
+  status      PublishStatus
+  changeNote  String?
+  createdById String?
+  createdAt   DateTime      @default(now())
+
+  item IdentityItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@unique([itemId, version])
+}
+
+// ---------------------------------------------------------------------
+// ESTRUCTURA ORGANIZACIONAL
+// ---------------------------------------------------------------------
+
+model Department {
+  id             String    @id @default(cuid())
+  organizationId String
+  branchId       String?
+  code           String?
+  name           String
+  description    String?
+  parentId       String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  archivedAt     DateTime?
+
+  parent    Department?  @relation("DeptTree", fields: [parentId], references: [id])
+  children  Department[] @relation("DeptTree")
+  positions Position[]
+  employees Employee[]
+
+  @@index([organizationId, branchId])
+}
+
+model Position {
+  id             String    @id @default(cuid())
+  organizationId String
+  branchId       String?
+  departmentId   String?
+  title          String
+  objective      String?
+  functions      String?
+  requirements   String?
+  indicators     String?
+  authority      String?
+  headcount      Int       @default(1)
+  reportsToId    String?
+  sortOrder      Int       @default(0)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  archivedAt     DateTime?
+
+  department       Department?              @relation(fields: [departmentId], references: [id])
+  reportsTo        Position?                @relation("PositionTree", fields: [reportsToId], references: [id])
+  subordinates     Position[]               @relation("PositionTree")
+  responsibilities PositionResponsibility[]
+  employees        Employee[]
+
+  @@index([organizationId, branchId])
+}
+
+enum Frequency {
+  DAILY
+  WEEKLY
+  BIWEEKLY
+  MONTHLY
+  QUARTERLY
+  YEARLY
+  OCCASIONAL
+}
+
+model PositionResponsibility {
+  id          String    @id @default(cuid())
+  positionId  String
+  description String
+  frequency   Frequency @default(DAILY)
+  evidence    String?
+  sortOrder   Int       @default(0)
+  createdAt   DateTime  @default(now())
+
+  position Position @relation(fields: [positionId], references: [id], onDelete: Cascade)
+}
+
+model OrgChartSnapshot {
+  id             String   @id @default(cuid())
+  organizationId String
+  branchId       String?
+  label          String
+  data           Json
+  createdById    String?
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, createdAt])
+}
+
+// ---------------------------------------------------------------------
+// RECURSOS HUMANOS
+// ---------------------------------------------------------------------
+
+enum EmploymentType {
+  FULL_TIME
+  PART_TIME
+  TEMPORARY
+  PROBATION
+  CONTRACTOR
+  INTERN
+}
+
+enum PayPeriod {
+  DAILY
+  WEEKLY
+  BIWEEKLY
+  MONTHLY
+}
+
+enum EmployeeStatus {
+  ACTIVE
+  ON_LEAVE
+  SUSPENDED
+  TERMINATED
+}
+
+model Employee {
+  id                    String         @id @default(cuid())
+  organizationId        String
+  branchId              String
+  departmentId          String?
+  positionId            String?
+  managerId             String?
+  employeeNumber        String
+  firstName             String
+  lastName              String
+  secondLastName        String?
+  birthDate             DateTime?      @db.Date
+  email                 String?
+  phone                 String?
+  address               String?
+  emergencyContactName  String?
+  emergencyContactPhone String?
+  emergencyRelation     String?
+  rfc                   String?
+  curp                  String?
+  nss                   String?
+  hireDate              DateTime       @db.Date
+  employmentType        EmploymentType @default(FULL_TIME)
+  salary                Decimal?       @db.Decimal(14, 2)
+  payPeriod             PayPeriod?
+  scheduleNotes         String?
+  status                EmployeeStatus @default(ACTIVE)
+  terminationDate       DateTime?      @db.Date
+  terminationReason     String?
+  photoDocumentId       String?
+  applicationId         String?        @unique
+  createdById           String?
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+
+  branch         Branch             @relation("EmployeeBranch", fields: [branchId], references: [id])
+  department     Department?        @relation(fields: [departmentId], references: [id])
+  position       Position?          @relation(fields: [positionId], references: [id])
+  manager        Employee?          @relation("EmployeeManager", fields: [managerId], references: [id])
+  reports        Employee[]         @relation("EmployeeManager")
+  application    Application?       @relation(fields: [applicationId], references: [id])
+  user           User?
+  managedBranch  Branch?            @relation("BranchManager")
+  history        EmployeeHistory[]
+  trainings      EmployeeTraining[]
+  shifts         ShiftAssignment[]
+  daysOff        DayOff[]
+  evaluations    Evaluation[]
+  bonusAwards    BonusAward[]
+  assetsInCharge Asset[]
+
+  @@unique([organizationId, employeeNumber])
+  @@index([organizationId, branchId, status])
+}
+
+enum EmployeeEventType {
+  HIRE
+  REHIRE
+  POSITION_CHANGE
+  BRANCH_CHANGE
+  COMPENSATION_CHANGE
+  SCHEDULE_CHANGE
+  STATUS_CHANGE
+  EVALUATION
+  TRAINING
+  INCIDENT
+  RECOGNITION
+  TERMINATION
+  NOTE
+}
+
+model EmployeeHistory {
+  id            String            @id @default(cuid())
+  employeeId    String
+  type          EmployeeEventType
+  effectiveDate DateTime          @db.Date
+  description   String
+  data          Json?
+  createdById   String?
+  createdAt     DateTime          @default(now())
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+
+  @@index([employeeId, effectiveDate])
+}
+
+model EmployeeTraining {
+  id          String    @id @default(cuid())
+  employeeId  String
+  name        String
+  provider    String?
+  startedAt   DateTime? @db.Date
+  completedAt DateTime? @db.Date
+  hours       Decimal?  @db.Decimal(6, 2)
+  notes       String?
+  createdById String?
+  createdAt   DateTime  @default(now())
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+}
+
+// ---------------------------------------------------------------------
+// RECLUTAMIENTO Y SELECCIÓN
+// ---------------------------------------------------------------------
+
+enum VacancyStatus {
+  DRAFT
+  PUBLISHED
+  PAUSED
+  CLOSED
+  FILLED
+  CANCELLED
+}
+
+model JobVacancy {
+  id               String         @id @default(cuid())
+  organizationId   String
+  branchId         String
+  departmentId     String?
+  positionId       String?
+  title            String
+  description      String
+  responsibilities String?
+  requirements     String?
+  candidateProfile String?
+  schedule         String?
+  employmentType   EmploymentType @default(FULL_TIME)
+  salaryMin        Decimal?       @db.Decimal(14, 2)
+  salaryMax        Decimal?       @db.Decimal(14, 2)
+  showSalary       Boolean        @default(false)
+  openings         Int            @default(1)
+  publishedAt      DateTime?
+  closesAt         DateTime?      @db.Date
+  ownerUserId      String?
+  questionnaireId  String?
+  publicSlug       String         @unique
+  status           VacancyStatus  @default(DRAFT)
+  createdById      String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  questionnaire Questionnaire? @relation(fields: [questionnaireId], references: [id])
+  applications  Application[]
+
+  @@index([organizationId, branchId, status])
+}
+
+enum ApplicationStatus {
+  RECEIVED
+  IN_REVIEW
+  SHORTLISTED
+  QUESTIONNAIRE_PENDING
+  INTERVIEW_SCHEDULED
+  IN_EVALUATION
+  SELECTED
+  REJECTED
+  HIRED
+  CANCELLED
+}
+
+model Application {
+  id                   String            @id @default(cuid())
+  organizationId       String
+  vacancyId            String
+  firstName            String
+  lastName             String
+  email                String
+  phone                String
+  city                 String?
+  experience           String?
+  education            String?
+  availability         String?
+  expectedSalary       Decimal?          @db.Decimal(14, 2)
+  coverLetter          String?
+  privacyNoticeVersion String
+  consentAt            DateTime
+  consentIp            String?
+  status               ApplicationStatus @default(RECEIVED)
+  screeningNotes       String?
+  questionnaireToken   String?           @unique
+  finalScore           Decimal?          @db.Decimal(5, 2)
+  decisionNotes        String?
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+
+  vacancy    JobVacancy              @relation(fields: [vacancyId], references: [id])
+  responses  QuestionnaireResponse[]
+  interviews Interview[]
+  references JobReference[]
+  events     RecruitmentEvent[]
+  employee   Employee?
+
+  @@index([organizationId, vacancyId, status])
+}
+
+model Questionnaire {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  description    String?
+  isActive       Boolean  @default(true)
+  isDefault      Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  questions QuestionnaireQuestion[]
+  vacancies JobVacancy[]
+  responses QuestionnaireResponse[]
+}
+
+enum QuestionType {
+  SINGLE_CHOICE
+  SCALE
+  TEXT
+}
+
+model QuestionnaireQuestion {
+  id              String       @id @default(cuid())
+  questionnaireId String
+  criterion       String
+  text            String
+  type            QuestionType @default(SINGLE_CHOICE)
+  weight          Decimal      @default(1) @db.Decimal(6, 2)
+  required        Boolean      @default(true)
+  isActive        Boolean      @default(true)
+  sortOrder       Int          @default(0)
+  createdAt       DateTime     @default(now())
+
+  questionnaire Questionnaire         @relation(fields: [questionnaireId], references: [id], onDelete: Cascade)
+  options       QuestionnaireOption[]
+  answers       QuestionnaireAnswer[]
+}
+
+model QuestionnaireOption {
+  id         String  @id @default(cuid())
+  questionId String
+  label      String
+  score      Decimal @db.Decimal(6, 2)
+  sortOrder  Int     @default(0)
+
+  question QuestionnaireQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  answers  QuestionnaireAnswer[]
+}
+
+model QuestionnaireResponse {
+  id              String   @id @default(cuid())
+  applicationId   String
+  questionnaireId String
+  totalScore      Decimal  @db.Decimal(8, 2)
+  maxScore        Decimal  @db.Decimal(8, 2)
+  percentage      Decimal  @db.Decimal(5, 2)
+  submittedAt     DateTime @default(now())
+
+  application   Application           @relation(fields: [applicationId], references: [id])
+  questionnaire Questionnaire         @relation(fields: [questionnaireId], references: [id])
+  answers       QuestionnaireAnswer[]
+}
+
+model QuestionnaireAnswer {
+  id         String   @id @default(cuid())
+  responseId String
+  questionId String
+  optionId   String?
+  textAnswer String?
+  score      Decimal? @db.Decimal(8, 2)
+
+  response QuestionnaireResponse @relation(fields: [responseId], references: [id], onDelete: Cascade)
+  question QuestionnaireQuestion @relation(fields: [questionId], references: [id])
+  option   QuestionnaireOption?  @relation(fields: [optionId], references: [id])
+}
+
+enum InterviewStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+model Interview {
+  id                String          @id @default(cuid())
+  applicationId     String
+  scheduledAt       DateTime
+  durationMinutes   Int             @default(45)
+  location          String?
+  interviewerUserId String?
+  guide             String?
+  notes             String?
+  recommendation    String? // STRONG_YES | YES | MAYBE | NO
+  overallScore      Decimal?        @db.Decimal(4, 2)
+  status            InterviewStatus @default(SCHEDULED)
+  createdById       String?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  application Application      @relation(fields: [applicationId], references: [id])
+  scores      InterviewScore[]
+
+  @@index([scheduledAt])
+}
+
+model InterviewScore {
+  id          String  @id @default(cuid())
+  interviewId String
+  criterion   String
+  score       Int
+  comment     String?
+
+  interview Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+}
+
+enum ReferenceResult {
+  PENDING
+  POSITIVE
+  NEUTRAL
+  NEGATIVE
+  UNREACHABLE
+}
+
+model JobReference {
+  id            String          @id @default(cuid())
+  applicationId String
+  name          String
+  company       String?
+  relationship  String?
+  phone         String?
+  email         String?
+  result        ReferenceResult @default(PENDING)
+  notes         String?
+  verifiedAt    DateTime?
+  verifiedById  String?
+  createdAt     DateTime        @default(now())
+
+  application Application @relation(fields: [applicationId], references: [id])
+}
+
+model RecruitmentEvent {
+  id            String             @id @default(cuid())
+  applicationId String
+  fromStatus    ApplicationStatus?
+  toStatus      ApplicationStatus
+  note          String?
+  userId        String?
+  createdAt     DateTime           @default(now())
+
+  application Application @relation(fields: [applicationId], references: [id])
+
+  @@index([applicationId, createdAt])
+}
+
+// ---------------------------------------------------------------------
+// HORARIOS
+// ---------------------------------------------------------------------
+
+model Shift {
+  id             String    @id @default(cuid())
+  organizationId String
+  branchId       String?
+  name           String
+  startTime      String // HH:MM
+  endTime        String // HH:MM (si es menor que inicio, termina al día siguiente)
+  breakMinutes   Int       @default(0)
+  color          String    @default("#2563EB")
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  archivedAt     DateTime?
+
+  assignments ShiftAssignment[]
+}
+
+enum AssignmentStatus {
+  SCHEDULED
+  CANCELLED
+}
+
+model ShiftAssignment {
+  id           String           @id @default(cuid())
+  employeeId   String
+  branchId     String
+  shiftId      String?
+  date         DateTime         @db.Date
+  startAt      DateTime
+  endAt        DateTime
+  isSupervisor Boolean          @default(false)
+  notes        String?
+  status       AssignmentStatus @default(SCHEDULED)
+  createdById  String?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  employee Employee @relation(fields: [employeeId], references: [id])
+  shift    Shift?   @relation(fields: [shiftId], references: [id])
+
+  @@index([branchId, date])
+  @@index([employeeId, startAt])
+}
+
+enum DayOffType {
+  REST
+  VACATION
+  SICK
+  PERMIT
+  HOLIDAY
+}
+
+enum ApprovalStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+}
+
+model DayOff {
+  id            String         @id @default(cuid())
+  employeeId    String
+  startDate     DateTime       @db.Date
+  endDate       DateTime       @db.Date
+  type          DayOffType     @default(REST)
+  status        ApprovalStatus @default(REQUESTED)
+  notes         String?
+  requestedById String?
+  approvedById  String?
+  decidedAt     DateTime?
+  createdAt     DateTime       @default(now())
+
+  employee Employee @relation(fields: [employeeId], references: [id])
+
+  @@index([employeeId, startDate])
+}
+
+// ---------------------------------------------------------------------
+// DESEMPEÑO Y BONOS
+// ---------------------------------------------------------------------
+
+model EvaluationTemplate {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  description    String?
+  positionId     String?
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  criteria    EvaluationCriterion[]
+  evaluations Evaluation[]
+}
+
+model EvaluationCriterion {
+  id          String  @id @default(cuid())
+  templateId  String
+  name        String
+  description String?
+  weight      Decimal @default(1) @db.Decimal(6, 2)
+  sortOrder   Int     @default(0)
+
+  template EvaluationTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  results  EvaluationResult[]
+}
+
+enum EvaluationStatus {
+  DRAFT
+  SUBMITTED
+  ACKNOWLEDGED
+}
+
+model Evaluation {
+  id              String           @id @default(cuid())
+  employeeId      String
+  templateId      String
+  evaluatorUserId String
+  periodStart     DateTime         @db.Date
+  periodEnd       DateTime         @db.Date
+  overallScore    Decimal?         @db.Decimal(5, 2)
+  strengths       String?
+  improvements    String?
+  improvementPlan String?
+  status          EvaluationStatus @default(DRAFT)
+  submittedAt     DateTime?
+  acknowledgedAt  DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  employee Employee           @relation(fields: [employeeId], references: [id])
+  template EvaluationTemplate @relation(fields: [templateId], references: [id])
+  results  EvaluationResult[]
+}
+
+model EvaluationResult {
+  id           String  @id @default(cuid())
+  evaluationId String
+  criterionId  String
+  score        Decimal @db.Decimal(4, 2) // 1.00 - 5.00
+  comment      String?
+
+  evaluation Evaluation          @relation(fields: [evaluationId], references: [id], onDelete: Cascade)
+  criterion  EvaluationCriterion @relation(fields: [criterionId], references: [id])
+
+  @@unique([evaluationId, criterionId])
+}
+
+enum BonusPlanStatus {
+  DRAFT
+  ACTIVE
+  CLOSED
+}
+
+model BonusPlan {
+  id             String          @id @default(cuid())
+  organizationId String
+  branchId       String?
+  name           String
+  description    String?
+  periodStart    DateTime        @db.Date
+  periodEnd      DateTime        @db.Date
+  baseAmount     Decimal         @db.Decimal(14, 2)
+  minAchievement Decimal         @default(0) @db.Decimal(5, 2) // % mínimo para otorgar
+  status         BonusPlanStatus @default(DRAFT)
+  createdById    String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  rules  BonusRule[]
+  awards BonusAward[]
+}
+
+model BonusRule {
+  id          String  @id @default(cuid())
+  planId      String
+  name        String
+  metric      String
+  target      Decimal @db.Decimal(14, 2)
+  weight      Decimal @db.Decimal(6, 2)
+  description String?
+
+  plan    BonusPlan         @relation(fields: [planId], references: [id], onDelete: Cascade)
+  results BonusRuleResult[]
+}
+
+enum BonusAwardStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  PAID
+}
+
+model BonusAward {
+  id               String           @id @default(cuid())
+  planId           String
+  employeeId       String
+  achievementPct   Decimal          @db.Decimal(6, 2)
+  calculatedAmount Decimal          @db.Decimal(14, 2)
+  finalAmount      Decimal          @db.Decimal(14, 2)
+  notes            String?
+  status           BonusAwardStatus @default(DRAFT)
+  createdById      String?
+  approvedById     String?
+  approvedAt       DateTime?
+  rejectionReason  String?
+  paidAt           DateTime?
+  transactionId    String?          @unique
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  plan        BonusPlan             @relation(fields: [planId], references: [id])
+  employee    Employee              @relation(fields: [employeeId], references: [id])
+  results     BonusRuleResult[]
+  transaction FinancialTransaction? @relation(fields: [transactionId], references: [id])
+
+  @@unique([planId, employeeId])
+}
+
+model BonusRuleResult {
+  id            String  @id @default(cuid())
+  awardId       String
+  ruleId        String
+  achievedValue Decimal @db.Decimal(14, 2)
+  scorePct      Decimal @db.Decimal(6, 2)
+
+  award BonusAward @relation(fields: [awardId], references: [id], onDelete: Cascade)
+  rule  BonusRule  @relation(fields: [ruleId], references: [id])
+
+  @@unique([awardId, ruleId])
+}
+
+// ---------------------------------------------------------------------
+// FINANZAS
+// ---------------------------------------------------------------------
+
+enum AccountType {
+  CASH
+  BANK
+  CARD
+  OTHER
+}
+
+model FinancialAccount {
+  id             String      @id @default(cuid())
+  organizationId String
+  branchId       String?
+  name           String
+  type           AccountType
+  bankName       String?
+  last4          String?
+  currency       String      @default("MXN")
+  openingBalance Decimal     @default(0) @db.Decimal(14, 2)
+  openingDate    DateTime    @db.Date
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  archivedAt     DateTime?
+
+  transactions FinancialTransaction[] @relation("TxAccount")
+  transfersIn  FinancialTransaction[] @relation("TxCounterAccount")
+}
+
+enum CategoryKind {
+  INCOME
+  EXPENSE
+}
+
+// Clasificación para el estado de resultados
+enum StatementGroup {
+  REVENUE
+  SALES_RETURNS
+  COST_OF_SALES
+  OPERATING_EXPENSE
+  OTHER_INCOME
+  OTHER_EXPENSE
+  INCOME_TAX
+}
+
+model FinancialCategory {
+  id             String         @id @default(cuid())
+  organizationId String
+  code           String?
+  name           String
+  kind           CategoryKind
+  statementGroup StatementGroup
+  parentId       String?
+  isActive       Boolean        @default(true)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  parent      FinancialCategory?         @relation("CatTree", fields: [parentId], references: [id])
+  children    FinancialCategory[]        @relation("CatTree")
+  lines       FinancialTransactionLine[]
+  budgetLines BudgetLine[]
+
+  @@unique([organizationId, kind, name])
+}
+
+enum TaxTreatment {
+  TAXED // gravado a la tasa indicada (16%, 8%...)
+  ZERO_RATE // tasa 0%
+  EXEMPT // exento
+  NOT_SUBJECT // no objeto de impuesto
+}
+
+model TaxConfiguration {
+  id             String       @id @default(cuid())
+  organizationId String
+  name           String
+  treatment      TaxTreatment
+  rate           Decimal      @db.Decimal(6, 4) // 0.1600
+  isDefault      Boolean      @default(false)
+  isActive       Boolean      @default(true)
+  notes          String?
+  createdAt      DateTime     @default(now())
+
+  lines FinancialTransactionLine[]
+}
+
+// Naturaleza del movimiento. Solo INCOME/EXPENSE afectan el estado de resultados.
+enum TransactionKind {
+  INCOME
+  EXPENSE
+  TRANSFER
+  LOAN_RECEIVED
+  LOAN_REPAYMENT
+  CAPITAL_CONTRIBUTION
+  OWNER_WITHDRAWAL
+  ASSET_PURCHASE
+  ADVANCE_RECEIVED
+  ADVANCE_PAID
+  PAYABLE_PAYMENT
+  RECEIVABLE_COLLECTION
+}
+
+enum Settlement {
+  PAID // liquidado al momento (afecta efectivo)
+  CREDIT // a crédito: genera cuenta por pagar/cobrar, sin efecto en efectivo
+}
+
+enum TransactionStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+}
+
+enum PaymentMethod {
+  CASH
+  TRANSFER
+  CARD
+  CHECK
+  OTHER
+}
+
+model FinancialTransaction {
+  id               String            @id @default(cuid())
+  organizationId   String
+  branchId         String?
+  folio            Int               @default(autoincrement())
+  kind             TransactionKind
+  date             DateTime          @db.Date
+  concept          String
+  description      String?
+  settlement       Settlement        @default(PAID)
+  affectsCash      Boolean
+  accountId        String?
+  counterAccountId String?
+  paymentMethod    PaymentMethod?
+  counterpartyName String?
+  supplierId       String?
+  campaignId       String?
+  subtotal         Decimal           @db.Decimal(14, 2)
+  taxAmount        Decimal           @db.Decimal(14, 2)
+  total            Decimal           @db.Decimal(14, 2)
+  hasInvoice       Boolean           @default(false)
+  invoiceUuid      String?
+  status           TransactionStatus @default(DRAFT)
+  isReversal       Boolean           @default(false)
+  reversesId       String?           @unique
+  isAdjustment     Boolean           @default(false)
+  adjustsPeriod    String? // AAAA-MM del periodo cerrado que se corrige
+  responsibleName  String?
+  notes            String?
+  createdById      String
+  approvedById     String?
+  approvedAt       DateTime?
+  rejectionReason  String?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  account           FinancialAccount?          @relation("TxAccount", fields: [accountId], references: [id])
+  counterAccount    FinancialAccount?          @relation("TxCounterAccount", fields: [counterAccountId], references: [id])
+  supplier          Supplier?                  @relation(fields: [supplierId], references: [id])
+  campaign          Campaign?                  @relation(fields: [campaignId], references: [id])
+  lines             FinancialTransactionLine[]
+  reverses          FinancialTransaction?      @relation("Reversal", fields: [reversesId], references: [id])
+  reversedBy        FinancialTransaction?      @relation("Reversal")
+  obligation        FinancialObligation?       @relation("ObligationOrigin")
+  obligationPayment ObligationPayment?
+  bonusAward        BonusAward?
+  maintenance       MaintenanceRequest?
+
+  @@index([organizationId, branchId, date])
+  @@index([organizationId, status])
+}
+
+model FinancialTransactionLine {
+  id                 String       @id @default(cuid())
+  transactionId      String
+  categoryId         String?
+  description        String?
+  taxConfigurationId String?
+  taxTreatment       TaxTreatment @default(NOT_SUBJECT)
+  taxRate            Decimal      @default(0) @db.Decimal(6, 4)
+  taxIncluded        Boolean      @default(true)
+  taxCreditable      Boolean      @default(false) // IVA acreditable: requiere comprobante fiscal
+  base               Decimal      @db.Decimal(14, 2)
+  taxAmount          Decimal      @db.Decimal(14, 2)
+  total              Decimal      @db.Decimal(14, 2)
+
+  transaction      FinancialTransaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  category         FinancialCategory?   @relation(fields: [categoryId], references: [id])
+  taxConfiguration TaxConfiguration?    @relation(fields: [taxConfigurationId], references: [id])
+
+  @@index([categoryId])
+}
+
+enum ObligationDirection {
+  PAYABLE
+  RECEIVABLE
+}
+
+enum ObligationStatus {
+  PENDING
+  PARTIAL
+  PAID
+  CANCELLED
+}
+
+model FinancialObligation {
+  id                  String              @id @default(cuid())
+  organizationId      String
+  branchId            String?
+  direction           ObligationDirection
+  supplierId          String?
+  counterpartyName    String
+  concept             String
+  documentNumber      String?
+  issueDate           DateTime            @db.Date
+  dueDate             DateTime            @db.Date
+  totalAmount         Decimal             @db.Decimal(14, 2)
+  paidAmount          Decimal             @default(0) @db.Decimal(14, 2)
+  status              ObligationStatus    @default(PENDING)
+  originTransactionId String?             @unique
+  notes               String?
+  createdById         String?
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+
+  supplier          Supplier?             @relation(fields: [supplierId], references: [id])
+  originTransaction FinancialTransaction? @relation("ObligationOrigin", fields: [originTransactionId], references: [id])
+  payments          ObligationPayment[]
+
+  @@index([organizationId, direction, status, dueDate])
+}
+
+model ObligationPayment {
+  id            String   @id @default(cuid())
+  obligationId  String
+  date          DateTime @db.Date
+  amount        Decimal  @db.Decimal(14, 2)
+  transactionId String   @unique
+  createdById   String?
+  createdAt     DateTime @default(now())
+
+  obligation  FinancialObligation  @relation(fields: [obligationId], references: [id])
+  transaction FinancialTransaction @relation(fields: [transactionId], references: [id])
+}
+
+enum BudgetStatus {
+  DRAFT
+  APPROVED
+  CLOSED
+}
+
+model Budget {
+  id             String       @id @default(cuid())
+  organizationId String
+  branchId       String?
+  departmentId   String?
+  name           String
+  year           Int
+  status         BudgetStatus @default(DRAFT)
+  notes          String?
+  createdById    String?
+  approvedById   String?
+  approvedAt     DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  lines BudgetLine[]
+
+  @@index([organizationId, year])
+}
+
+model BudgetLine {
+  id         String  @id @default(cuid())
+  budgetId   String
+  categoryId String
+  month      Int // 1-12
+  amount     Decimal @db.Decimal(14, 2)
+
+  budget   Budget            @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+  category FinancialCategory @relation(fields: [categoryId], references: [id])
+
+  @@unique([budgetId, categoryId, month])
+}
+
+enum ClosingStatus {
+  IN_REVIEW
+  CLOSED
+  REOPENED
+}
+
+model MonthlyClosing {
+  id             String        @id @default(cuid())
+  organizationId String
+  branchId       String?
+  scopeKey       String
+  year           Int
+  month          Int
+  status         ClosingStatus @default(IN_REVIEW)
+  summary        Json?
+  issues         Json?
+  notes          String?
+  preparedById   String?
+  closedById     String?
+  closedAt       DateTime?
+  reopenReason   String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@unique([organizationId, scopeKey, year, month])
+}
+
+// ---------------------------------------------------------------------
+// ESTRATEGIA
+// ---------------------------------------------------------------------
+
+model SwotAnalysis {
+  id             String    @id @default(cuid())
+  organizationId String
+  branchId       String?
+  title          String
+  description    String?
+  analysisDate   DateTime  @db.Date
+  createdById    String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  archivedAt     DateTime?
+
+  items SwotItem[]
+}
+
+enum SwotQuadrant {
+  STRENGTH
+  WEAKNESS
+  OPPORTUNITY
+  THREAT
+}
+
+model SwotItem {
+  id          String       @id @default(cuid())
+  analysisId  String
+  quadrant    SwotQuadrant
+  description String
+  impact      Int          @default(3)
+  ownerUserId String?
+  evidence    String?
+  actions     String?
+  createdAt   DateTime     @default(now())
+
+  analysis SwotAnalysis @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+}
+
+model PestelAnalysis {
+  id             String    @id @default(cuid())
+  organizationId String
+  branchId       String?
+  title          String
+  description    String?
+  analysisDate   DateTime  @db.Date
+  createdById    String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  archivedAt     DateTime?
+
+  factors PestelFactor[]
+}
+
+enum PestelCategory {
+  POLITICAL
+  ECONOMIC
+  SOCIAL
+  TECHNOLOGICAL
+  ECOLOGICAL
+  LEGAL
+}
+
+model PestelFactor {
+  id          String         @id @default(cuid())
+  analysisId  String
+  category    PestelCategory
+  description String
+  impact      Int            @default(3)
+  probability Int            @default(3)
+  response    String?
+  ownerUserId String?
+  createdAt   DateTime       @default(now())
+
+  analysis PestelAnalysis @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+}
+
+enum ObjectiveStatus {
+  NOT_STARTED
+  ON_TRACK
+  AT_RISK
+  OFF_TRACK
+  ACHIEVED
+  CANCELLED
+}
+
+model StrategicObjective {
+  id             String          @id @default(cuid())
+  organizationId String
+  branchId       String?
+  departmentId   String?
+  parentId       String?
+  title          String
+  description    String?
+  indicator      String
+  unit           String?
+  baselineValue  Decimal         @db.Decimal(14, 2)
+  targetValue    Decimal         @db.Decimal(14, 2)
+  currentValue   Decimal         @db.Decimal(14, 2)
+  startDate      DateTime?       @db.Date
+  dueDate        DateTime        @db.Date
+  ownerUserId    String?
+  status         ObjectiveStatus @default(NOT_STARTED)
+  createdById    String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  archivedAt     DateTime?
+
+  parent      StrategicObjective?  @relation("ObjTree", fields: [parentId], references: [id])
+  children    StrategicObjective[] @relation("ObjTree")
+  progress    ObjectiveProgress[]
+  actionPlans ActionPlan[]
+  projects    Project[]
+  tasks       Task[]
+  risks       Risk[]
+}
+
+model ObjectiveProgress {
+  id          String   @id @default(cuid())
+  objectiveId String
+  value       Decimal  @db.Decimal(14, 2)
+  note        String?
+  recordedAt  DateTime @default(now())
+  userId      String?
+
+  objective StrategicObjective @relation(fields: [objectiveId], references: [id], onDelete: Cascade)
+}
+
+enum WorkStatus {
+  PLANNED
+  ACTIVE
+  ON_HOLD
+  COMPLETED
+  CANCELLED
+}
+
+model ActionPlan {
+  id             String     @id @default(cuid())
+  organizationId String
+  branchId       String?
+  objectiveId    String?
+  title          String
+  description    String?
+  initiatives    String?
+  ownerUserId    String?
+  startDate      DateTime?  @db.Date
+  dueDate        DateTime?  @db.Date
+  budget         Decimal?   @db.Decimal(14, 2)
+  risks          String?
+  results        String?
+  status         WorkStatus @default(PLANNED)
+  createdById    String?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  objective StrategicObjective? @relation(fields: [objectiveId], references: [id])
+  projects  Project[]
+}
+
+enum RiskStatus {
+  IDENTIFIED
+  MITIGATING
+  MONITORING
+  CLOSED
+}
+
+model Risk {
+  id             String     @id @default(cuid())
+  organizationId String
+  branchId       String?
+  objectiveId    String?
+  projectId      String?
+  title          String
+  description    String?
+  probability    Int        @default(3)
+  impact         Int        @default(3)
+  mitigation     String?
+  ownerUserId    String?
+  status         RiskStatus @default(IDENTIFIED)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  objective StrategicObjective? @relation(fields: [objectiveId], references: [id])
+  project   Project?            @relation(fields: [projectId], references: [id])
+}
+
+// ---------------------------------------------------------------------
+// PROYECTOS, TAREAS Y REUNIONES
+// ---------------------------------------------------------------------
+
+model Project {
+  id             String     @id @default(cuid())
+  organizationId String
+  branchId       String?
+  name           String
+  description    String?
+  ownerUserId    String?
+  status         WorkStatus @default(PLANNED)
+  startDate      DateTime?  @db.Date
+  dueDate        DateTime?  @db.Date
+  budget         Decimal?   @db.Decimal(14, 2)
+  objectiveId    String?
+  actionPlanId   String?
+  createdById    String?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  archivedAt     DateTime?
+
+  objective  StrategicObjective? @relation(fields: [objectiveId], references: [id])
+  actionPlan ActionPlan?         @relation(fields: [actionPlanId], references: [id])
+  tasks      Task[]
+  risks      Risk[]
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  IN_REVIEW
+  BLOCKED
+  DONE
+  CANCELLED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+model Task {
+  id             String     @id @default(cuid())
+  organizationId String
+  branchId       String?
+  projectId      String?
+  parentTaskId   String?
+  objectiveId    String?
+  procedureId    String?
+  title          String
+  description    String?
+  status         TaskStatus @default(TODO)
+  priority       Priority   @default(MEDIUM)
+  assigneeUserId String?
+  startDate      DateTime?  @db.Date
+  dueDate        DateTime?
+  progress       Int        @default(0)
+  completedAt    DateTime?
+  createdById    String?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  archivedAt     DateTime?
+
+  project       Project?            @relation(fields: [projectId], references: [id])
+  parent        Task?               @relation("Subtasks", fields: [parentTaskId], references: [id])
+  subtasks      Task[]              @relation("Subtasks")
+  objective     StrategicObjective? @relation(fields: [objectiveId], references: [id])
+  procedure     Procedure?          @relation(fields: [procedureId], references: [id])
+  collaborators TaskCollaborator[]
+  comments      TaskComment[]
+  agreement     MeetingAgreement?
+
+  @@index([organizationId, branchId, status])
+  @@index([assigneeUserId, status])
+  @@index([dueDate])
+}
+
+model TaskCollaborator {
+  taskId String
+  userId String
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, userId])
+}
+
+model TaskComment {
+  id        String   @id @default(cuid())
+  taskId    String
+  userId    String
+  body      String
+  createdAt DateTime @default(now())
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+}
+
+enum MeetingStatus {
+  SCHEDULED
+  HELD
+  CANCELLED
+}
+
+model Meeting {
+  id              String        @id @default(cuid())
+  organizationId  String
+  branchId        String?
+  title           String
+  objective       String?
+  agenda          String?
+  startsAt        DateTime
+  endsAt          DateTime
+  location        String?
+  organizerUserId String?
+  status          MeetingStatus @default(SCHEDULED)
+  createdById     String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  participants MeetingParticipant[]
+  minute       MeetingMinute?
+
+  @@index([organizationId, startsAt])
+}
+
+model MeetingParticipant {
+  id        String  @id @default(cuid())
+  meetingId String
+  userId    String?
+  name      String
+  attended  Boolean @default(false)
+
+  meeting Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+}
+
+model MeetingMinute {
+  id          String   @id @default(cuid())
+  meetingId   String   @unique
+  topics      String
+  decisions   String?
+  notes       String?
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  meeting    Meeting            @relation(fields: [meetingId], references: [id])
+  agreements MeetingAgreement[]
+}
+
+model MeetingAgreement {
+  id                String    @id @default(cuid())
+  minuteId          String
+  description       String
+  responsibleUserId String?
+  dueDate           DateTime? @db.Date
+  taskId            String?   @unique
+  createdAt         DateTime  @default(now())
+
+  minute MeetingMinute @relation(fields: [minuteId], references: [id], onDelete: Cascade)
+  task   Task?         @relation(fields: [taskId], references: [id])
+}
+
+// ---------------------------------------------------------------------
+// CALENDARIO Y NOTIFICACIONES
+// ---------------------------------------------------------------------
+
+model CalendarCategory {
+  id             String  @id @default(cuid())
+  organizationId String
+  key            String
+  name           String
+  color          String
+  isSystem       Boolean @default(false)
+
+  events CalendarEvent[]
+
+  @@unique([organizationId, key])
+}
+
+enum Recurrence {
+  NONE
+  DAILY
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
+model CalendarEvent {
+  id              String     @id @default(cuid())
+  organizationId  String
+  branchId        String?
+  categoryId      String?
+  title           String
+  description     String?
+  startsAt        DateTime
+  endsAt          DateTime
+  allDay          Boolean    @default(false)
+  recurrence      Recurrence @default(NONE)
+  recurrenceUntil DateTime?  @db.Date
+  visibility      String     @default("BRANCH") // BRANCH | PRIVATE
+  createdById     String?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  archivedAt      DateTime?
+
+  category CalendarCategory? @relation(fields: [categoryId], references: [id])
+
+  @@index([organizationId, startsAt])
+}
+
+enum ReminderStatus {
+  PENDING
+  SENT
+  CANCELLED
+  FAILED
+}
+
+model Reminder {
+  id             String         @id @default(cuid())
+  organizationId String
+  userId         String
+  entityType     String?
+  entityId       String?
+  message        String
+  remindAt       DateTime
+  status         ReminderStatus @default(PENDING)
+  sentAt         DateTime?
+  createdAt      DateTime       @default(now())
+
+  @@index([status, remindAt])
+}
+
+enum NotificationPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+model Notification {
+  id             String               @id @default(cuid())
+  organizationId String
+  userId         String
+  type           String
+  priority       NotificationPriority @default(NORMAL)
+  title          String
+  body           String?
+  entityType     String?
+  entityId       String?
+  link           String?
+  dedupeKey      String?
+  readAt         DateTime?
+  createdAt      DateTime             @default(now())
+
+  user       User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deliveries NotificationDelivery[]
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, readAt, createdAt])
+}
+
+model NotificationDelivery {
+  id             String   @id @default(cuid())
+  notificationId String
+  channel        String // IN_APP | EMAIL | WHATSAPP
+  status         String // SENT | NOT_CONFIGURED | FAILED
+  error          String?
+  createdAt      DateTime @default(now())
+
+  notification Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+}
+
+// ---------------------------------------------------------------------
+// PROVEEDORES Y COTIZACIONES (no es inventario)
+// ---------------------------------------------------------------------
+
+model Supplier {
+  id             String    @id @default(cuid())
+  organizationId String
+  branchId       String?
+  name           String
+  legalName      String?
+  rfc            String?
+  contactName    String?
+  phone          String?
+  email          String?
+  address        String?
+  website        String?
+  offerings      String?
+  paymentTerms   String?
+  creditDays     Int?
+  notes          String?
+  isActive       Boolean   @default(true)
+  createdById    String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  archivedAt     DateTime?
+
+  contacts     SupplierContact[]
+  quotes       SupplierQuote[]
+  evaluations  SupplierEvaluation[]
+  transactions FinancialTransaction[]
+  obligations  FinancialObligation[]
+  maintenance  MaintenanceRequest[]
+
+  @@index([organizationId, name])
+}
+
+model SupplierContact {
+  id         String  @id @default(cuid())
+  supplierId String
+  name       String
+  role       String?
+  phone      String?
+  email      String?
+
+  supplier Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+}
+
+enum QuoteRequestStatus {
+  OPEN
+  EVALUATING
+  AWARDED
+  CANCELLED
+}
+
+model QuoteRequest {
+  id             String             @id @default(cuid())
+  organizationId String
+  branchId       String?
+  title          String
+  description    String?
+  neededBy       DateTime?          @db.Date
+  status         QuoteRequestStatus @default(OPEN)
+  awardedQuoteId String?            @unique
+  awardReason    String?
+  createdById    String?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  quotes       SupplierQuote[] @relation("RequestQuotes")
+  awardedQuote SupplierQuote?  @relation("AwardedQuote", fields: [awardedQuoteId], references: [id])
+}
+
+model SupplierQuote {
+  id           String    @id @default(cuid())
+  requestId    String?
+  supplierId   String
+  quoteNumber  String?
+  quoteDate    DateTime  @db.Date
+  validUntil   DateTime? @db.Date
+  subtotal     Decimal   @db.Decimal(14, 2)
+  taxAmount    Decimal   @db.Decimal(14, 2)
+  total        Decimal   @db.Decimal(14, 2)
+  deliveryDays Int?
+  paymentTerms String?
+  notes        String?
+  createdById  String?
+  createdAt    DateTime  @default(now())
+
+  request   QuoteRequest? @relation("RequestQuotes", fields: [requestId], references: [id])
+  supplier  Supplier      @relation(fields: [supplierId], references: [id])
+  awardedIn QuoteRequest? @relation("AwardedQuote")
+}
+
+model SupplierEvaluation {
+  id              String   @id @default(cuid())
+  supplierId      String
+  evaluatorUserId String?
+  quality         Int
+  punctuality     Int
+  price           Int
+  service         Int
+  comments        String?
+  createdAt       DateTime @default(now())
+
+  supplier Supplier @relation(fields: [supplierId], references: [id])
+}
+
+// ---------------------------------------------------------------------
+// ACTIVOS Y MANTENIMIENTO
+// ---------------------------------------------------------------------
+
+enum AssetCategory {
+  REFRIGERATION
+  SECURITY
+  LIGHTING
+  HVAC
+  VENTILATION
+  ELECTRICAL
+  PLUMBING
+  FURNITURE
+  OFFICE_EQUIPMENT
+  OTHER
+}
+
+enum AssetStatus {
+  OPERATIONAL
+  NEEDS_ATTENTION
+  UNDER_MAINTENANCE
+  OUT_OF_SERVICE
+  RETIRED
+}
+
+model Asset {
+  id                    String        @id @default(cuid())
+  organizationId        String
+  branchId              String
+  code                  String
+  name                  String
+  category              AssetCategory
+  location              String?
+  description           String?
+  brand                 String?
+  model                 String?
+  serialNumber          String?
+  acquiredAt            DateTime?     @db.Date
+  acquisitionCost       Decimal?      @db.Decimal(14, 2)
+  responsibleEmployeeId String?
+  status                AssetStatus   @default(OPERATIONAL)
+  warrantyUntil         DateTime?     @db.Date
+  warrantyNotes         String?
+  createdById           String?
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+  archivedAt            DateTime?
+
+  responsible Employee?            @relation(fields: [responsibleEmployeeId], references: [id])
+  maintenance MaintenanceRequest[]
+  plans       MaintenancePlan[]
+
+  @@unique([organizationId, code])
+  @@index([organizationId, branchId])
+}
+
+enum MaintenanceType {
+  PREVENTIVE
+  CORRECTIVE
+}
+
+enum MaintenanceStatus {
+  REPORTED
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+model MaintenanceRequest {
+  id             String            @id @default(cuid())
+  organizationId String
+  branchId       String
+  assetId        String?
+  planId         String?
+  title          String
+  description    String?
+  type           MaintenanceType
+  priority       Priority          @default(MEDIUM)
+  status         MaintenanceStatus @default(REPORTED)
+  reportedById   String?
+  assignedUserId String?
+  supplierId     String?
+  scheduledAt    DateTime?
+  completedAt    DateTime?
+  cost           Decimal?          @db.Decimal(14, 2)
+  result         String?
+  transactionId  String?           @unique
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  asset       Asset?                @relation(fields: [assetId], references: [id])
+  plan        MaintenancePlan?      @relation(fields: [planId], references: [id])
+  supplier    Supplier?             @relation(fields: [supplierId], references: [id])
+  transaction FinancialTransaction? @relation(fields: [transactionId], references: [id])
+  logs        MaintenanceLog[]
+
+  @@index([organizationId, branchId, status])
+}
+
+model MaintenanceLog {
+  id        String   @id @default(cuid())
+  requestId String
+  note      String
+  userId    String?
+  createdAt DateTime @default(now())
+
+  request MaintenanceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+}
+
+model MaintenancePlan {
+  id             String   @id @default(cuid())
+  organizationId String
+  assetId        String
+  title          String
+  frequencyDays  Int
+  nextDueAt      DateTime @db.Date
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+
+  asset    Asset                @relation(fields: [assetId], references: [id])
+  requests MaintenanceRequest[]
+}
+
+// ---------------------------------------------------------------------
+// CALIDAD, SEGURIDAD E INCIDENCIAS
+// ---------------------------------------------------------------------
+
+model ChecklistTemplate {
+  id             String    @id @default(cuid())
+  organizationId String
+  branchId       String?
+  name           String
+  area           String?
+  description    String?
+  frequency      Frequency @default(WEEKLY)
+  isActive       Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  items ChecklistTemplateItem[]
+  runs  ChecklistRun[]
+}
+
+model ChecklistTemplateItem {
+  id         String  @id @default(cuid())
+  templateId String
+  text       String
+  required   Boolean @default(true)
+  sortOrder  Int     @default(0)
+
+  template ChecklistTemplate  @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  results  ChecklistRunItem[]
+}
+
+enum ChecklistRunStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
+}
+
+model ChecklistRun {
+  id             String             @id @default(cuid())
+  templateId     String
+  branchId       String
+  scheduledFor   DateTime           @db.Date
+  assignedUserId String?
+  completedById  String?
+  completedAt    DateTime?
+  score          Decimal?           @db.Decimal(5, 2)
+  notes          String?
+  status         ChecklistRunStatus @default(PENDING)
+  createdAt      DateTime           @default(now())
+
+  template  ChecklistTemplate  @relation(fields: [templateId], references: [id])
+  items     ChecklistRunItem[]
+  incidents Incident[]
+
+  @@index([branchId, scheduledFor])
+}
+
+enum CheckResult {
+  PASS
+  FAIL
+  NA
+}
+
+model ChecklistRunItem {
+  id      String      @id @default(cuid())
+  runId   String
+  itemId  String
+  result  CheckResult
+  comment String?
+
+  run  ChecklistRun          @relation(fields: [runId], references: [id], onDelete: Cascade)
+  item ChecklistTemplateItem @relation(fields: [itemId], references: [id])
+
+  @@unique([runId, itemId])
+}
+
+enum IncidentStatus {
+  OPEN
+  INVESTIGATING
+  ACTION_PENDING
+  CLOSED
+}
+
+enum Severity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+model Incident {
+  id               String         @id @default(cuid())
+  organizationId   String
+  branchId         String
+  checklistRunId   String?
+  title            String
+  description      String
+  type             String // SAFETY | QUALITY | SECURITY | CUSTOMER | EMPLOYEE | FACILITY | OTHER
+  severity         Severity       @default(MEDIUM)
+  occurredAt       DateTime
+  reportedById     String?
+  assignedUserId   String?
+  correctiveAction String?
+  status           IncidentStatus @default(OPEN)
+  closedAt         DateTime?
+  closedById       String?
+  closingNotes     String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  checklistRun ChecklistRun? @relation(fields: [checklistRunId], references: [id])
+
+  @@index([organizationId, branchId, status])
+}
+
+// ---------------------------------------------------------------------
+// MARKETING
+// ---------------------------------------------------------------------
+
+enum CampaignStatus {
+  PLANNED
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+model Campaign {
+  id             String         @id @default(cuid())
+  organizationId String
+  branchId       String?
+  name           String
+  type           String         @default("CAMPAIGN") // CAMPAIGN | PROMOTION | EVENT
+  objective      String
+  audience       String?
+  message        String?
+  channels       String[]
+  budget         Decimal        @default(0) @db.Decimal(14, 2)
+  startDate      DateTime       @db.Date
+  endDate        DateTime       @db.Date
+  ownerUserId    String?
+  status         CampaignStatus @default(PLANNED)
+  kpis           String?
+  results        String?
+  createdById    String?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  archivedAt     DateTime?
+
+  transactions FinancialTransaction[]
+}
+
+model CommercialDate {
+  id             String   @id @default(cuid())
+  organizationId String
+  branchId       String?
+  name           String
+  date           DateTime @db.Date
+  notes          String?
+  createdAt      DateTime @default(now())
+}
+
+// ---------------------------------------------------------------------
+// PROCEDIMIENTOS
+// ---------------------------------------------------------------------
+
+enum ProcedureStatus {
+  DRAFT
+  IN_REVIEW
+  APPROVED
+  ARCHIVED
+}
+
+model Procedure {
+  id              String          @id @default(cuid())
+  organizationId  String
+  branchId        String?
+  baseProcedureId String? // si existe: excepción de sucursal de un procedimiento corporativo
+  departmentId    String?
+  positionId      String?
+  code            String
+  title           String
+  kind            String          @default("PROCEDURE") // PROCEDURE | PROTOCOL | INSTRUCTION | STANDARD | CHECKLIST
+  objective       String
+  scope           String?
+  resources       String?
+  evidence        String?
+  frequency       Frequency       @default(OCCASIONAL)
+  steps           Json // [{ order, instruction, responsible?, evidence? }]
+  ownerUserId     String?
+  approverUserId  String?
+  status          ProcedureStatus @default(DRAFT)
+  currentVersion  Int             @default(1)
+  approvedAt      DateTime?
+  overrideReason  String?
+  createdById     String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  base      Procedure?         @relation("ProcedureOverride", fields: [baseProcedureId], references: [id])
+  overrides Procedure[]        @relation("ProcedureOverride")
+  versions  ProcedureVersion[]
+  tasks     Task[]
+
+  @@unique([organizationId, code, branchId])
+  @@index([organizationId, branchId])
+}
+
+model ProcedureVersion {
+  id           String   @id @default(cuid())
+  procedureId  String
+  version      Int
+  snapshot     Json
+  changeNote   String?
+  createdById  String?
+  approvedById String?
+  createdAt    DateTime @default(now())
+
+  procedure Procedure @relation(fields: [procedureId], references: [id], onDelete: Cascade)
+
+  @@unique([procedureId, version])
+}
+
+// ---------------------------------------------------------------------
+// DOCUMENTACIÓN
+// ---------------------------------------------------------------------
+
+model DocumentCategory {
+  id             String @id @default(cuid())
+  organizationId String
+  slug           String
+  name           String
+
+  documents Document[]
+
+  @@unique([organizationId, slug])
+}
+
+enum DocumentVisibility {
+  INTERNAL // usuarios con acceso al módulo y a la sucursal
+  RESTRICTED // requiere permiso documents:view_restricted
+  CONFIDENTIAL // solo módulo dueño (p. ej. RR. HH.) y administración
+}
+
+model Document {
+  id               String             @id @default(cuid())
+  organizationId   String
+  branchId         String?
+  categoryId       String?
+  title            String
+  description      String?
+  visibility       DocumentVisibility @default(INTERNAL)
+  ownerModule      String             @default("documents") // documents | hr | recruitment | finance | ...
+  currentVersionId String?            @unique
+  createdById      String?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  archivedAt       DateTime?
+
+  category       DocumentCategory? @relation(fields: [categoryId], references: [id])
+  versions       DocumentVersion[] @relation("DocVersions")
+  currentVersion DocumentVersion?  @relation("DocCurrent", fields: [currentVersionId], references: [id])
+  links          DocumentLink[]
+
+  @@index([organizationId, branchId, categoryId])
+}
+
+model DocumentVersion {
+  id           String   @id @default(cuid())
+  documentId   String
+  version      Int
+  storageKey   String   @unique
+  fileName     String
+  mimeType     String
+  sizeBytes    Int
+  sha256       String
+  changeNote   String?
+  uploadedById String?
+  createdAt    DateTime @default(now())
+
+  document  Document  @relation("DocVersions", fields: [documentId], references: [id])
+  currentOf Document? @relation("DocCurrent")
+
+  @@unique([documentId, version])
+}
+
+// Relación genérica documento ↔ registro (empleado, solicitud, proyecto, activo, etc.)
+model DocumentLink {
+  id         String   @id @default(cuid())
+  documentId String
+  entityType String
+  entityId   String
+  role       String? // p.ej. CONTRACT, ID, PHOTO, EVIDENCE, QUOTE
+  createdAt  DateTime @default(now())
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, entityType, entityId])
+  @@index([entityType, entityId])
+}
+
+// ---------------------------------------------------------------------
+// SISTEMA: AUDITORÍA Y RESPALDOS
+// ---------------------------------------------------------------------
+
+model AuditLog {
+  id             String   @id @default(cuid())
+  organizationId String?
+  userId         String?
+  userName       String?
+  action         String
+  entityType     String
+  entityId       String?
+  branchId       String?
+  before         Json?
+  after          Json?
+  context        String?
+  ip             String?
+  userAgent      String?
+  createdAt      DateTime @default(now())
+
+  @@index([entityType, entityId, createdAt])
+  @@index([organizationId, createdAt])
+  @@index([userId, createdAt])
+}
+
+model BackupRecord {
+  id           String    @id @default(cuid())
+  type         String // DATABASE | FILES
+  status       String // RUNNING | SUCCESS | FAILED
+  location     String?
+  sizeBytes    BigInt?
+  sha256       String?
+  startedAt    DateTime  @default(now())
+  finishedAt   DateTime?
+  verifiedAt   DateTime?
+  verifyStatus String? // VERIFIED | FAILED
+  verifyDetail String?
+  error        String?
+  triggeredBy  String? // SCHEDULE | user id
+}
