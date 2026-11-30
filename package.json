@@ -18,7 +18,7 @@
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
-    "test:e2e": "playwright test --trace off",
+    "test:e2e": "tsx tests/e2e/prepare.ts && playwright test --trace off",
     "backup": "tsx scripts/backup.ts",
     "restore:verify": "tsx scripts/restore-verify.ts"
   },
