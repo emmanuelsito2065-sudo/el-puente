@@ -33,6 +33,7 @@ export async function saveAccount(ctx: AuthContext, input: z.infer<typeof accoun
       const used = await tx.financialTransaction.count({ where: { OR: [{ accountId: input.id }, { counterAccountId: input.id }] } });
       const prev = await tx.financialAccount.findFirst({ where: { id: input.id, organizationId: ctx.orgId } });
       if (!prev) throw new NotFoundError();
+      authorize(ctx, "finance:manage", prev.branchId);
       if (used && (!dec(prev.openingBalance).eq(dec(input.openingBalance)) || prev.branchId !== branchId)) throw new AppError("La cuenta ya tiene movimientos: el saldo inicial y el ámbito no pueden cambiarse.");
     }
     const a = input.id ? await tx.financialAccount.update({ where: { id: input.id }, data }) : await tx.financialAccount.create({ data: { organizationId: ctx.orgId, ...data } });
@@ -397,6 +398,7 @@ export async function saveBudget(ctx: AuthContext, input: z.infer<typeof budgetS
     if (input.id) {
       const b = await t.budget.findFirst({ where: { id: input.id, organizationId: ctx.orgId } });
       if (!b) throw new NotFoundError();
+      authorize(ctx, "finance:budget", b.branchId);
       if (b.status !== "DRAFT") throw new AppError("Solo se editan presupuestos en borrador.");
     }
     const data = { name: input.name, year: input.year, branchId, departmentId: input.departmentId, notes: input.notes };

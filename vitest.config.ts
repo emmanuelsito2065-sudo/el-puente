@@ -5,6 +5,7 @@ const alias = { "@": path.resolve(__dirname, "src"), "server-only": path.resolve
 
 export default defineConfig({
   test: {
+    fileParallelism: false,
     projects: [
       {
         resolve: { alias },
@@ -18,7 +19,6 @@ export default defineConfig({
           environment: "node",
           globalSetup: ["tests/integration/global-setup.ts"],
           setupFiles: ["tests/integration/env.ts"],
-          fileParallelism: false,
           sequence: { concurrent: false },
           testTimeout: 30000,
           hookTimeout: 120000,
