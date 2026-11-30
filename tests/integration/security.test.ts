@@ -36,7 +36,7 @@ describe("aislamiento entre sucursales", () => {
     await expect(createEmployee(managerJ, emp(principalId))).rejects.toThrow(/permiso/);
   });
   it("un gerente no puede crear sucursales (operación corporativa)", async () => {
-    await expect(saveBranch(managerJ, { code: "NUEVA", name: "Nueva", address: null, phone: null, email: null, openedAt: null, timezone: null, adminHours: null, managerEmployeeId: null, notes: null })).rejects.toThrow(/corporativ/);
+    await expect(saveBranch(managerJ, { code: "NUEVA", name: "Nueva", address: null, phone: null, email: null, openedAt: null, timezone: null, adminHours: null, managerEmployeeId: null, notes: null, templateBranchId: null, copy: [] })).rejects.toThrow(/corporativ/);
   });
 });
 

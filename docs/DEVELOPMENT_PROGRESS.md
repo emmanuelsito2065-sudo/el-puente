@@ -53,6 +53,10 @@ Identidad corporativa versionada · organigrama dinámico y versiones · desempe
 - Umbral de aprobación financiera, tasas de IVA aplicables por sucursal (p. ej. estímulo fronterizo) y catálogo contable definitivo con su contador.
 - Dominio, proveedor de hospedaje, destino de respaldos externos y autorización de despliegue.
 
+## Cambio del 30/11/2026: sucursales ilimitadas
+
+Revisión estratégica del manejo de sucursales: se confirmó que no existe límite ni dependencia de las dos sucursales iniciales. Se corrigió la zona horaria/horario capturados en las fichas (no se usaban; ahora son la misma fuente que Parámetros), se agregó la creación a partir de una sucursal modelo (solo configuración y estructura, nunca datos operativos), unicidad de nombre y código, validación de responsable al crear y la guía de puesta en marcha. Pruebas: 87 unitarias/integración (9 nuevas de sucursales) y E2E con 4 sucursales; todas aprobadas.
+
 ## Errores conocidos
 
 Ninguno abierto tras la última corrida de pruebas. Corregidos durante el desarrollo: comparación de turnos sin id (detectado por pruebas), lectura de registros existentes en actualizaciones (estrategia, finanzas), esquemas en archivos de Server Actions, exportaciones no permitidas en páginas, uso de flotantes en un saldo.

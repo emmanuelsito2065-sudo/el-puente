@@ -40,6 +40,25 @@ test("1-4. inicio de sesión, sucursal, usuario con rol por sucursal y aviso de 
   await dialog(page).getByRole("button", { name: "Guardar" }).click();
   await expect(page).toHaveURL(/\/empresa\/sucursales\//);
   await expect(page.getByRole("heading", { name: /Sucursal Centro/ })).toBeVisible();
+  await expect(page.getByText("Puesta en marcha")).toBeVisible();
+
+  // 2b. Otra sucursal más, tomando a Juárez como modelo (hereda y copia configuración, sin datos operativos)
+  await page.goto("/empresa");
+  await page.getByRole("button", { name: "Nueva sucursal" }).click();
+  await field(dialog(page), "code").fill("NORTE");
+  await field(dialog(page), "name").fill("Dulcería y Abarrotes El Puente — Sucursal Norte");
+  await field(dialog(page), "templateBranchId").selectOption({ label: "Sucursal Juárez" });
+  await dialog(page).getByRole("button", { name: "Guardar" }).click();
+  await expect(page.getByRole("heading", { name: /Sucursal Norte/ })).toBeVisible();
+  await page.goto("/empresa");
+  for (const n of ["Sucursal principal", "Sucursal Juárez", "Sucursal Centro", "Sucursal Norte"]) await expect(page.getByRole("link", { name: new RegExp(n) }).first()).toBeVisible();
+  // Nombre repetido: se rechaza con mensaje claro
+  await page.getByRole("button", { name: "Nueva sucursal" }).click();
+  await field(dialog(page), "code").fill("REPETIDA");
+  await field(dialog(page), "name").fill("Dulcería y Abarrotes El Puente — Sucursal Norte");
+  await dialog(page).getByRole("button", { name: "Guardar" }).click();
+  await expect(dialog(page).getByText(/Ya existe una sucursal llamada/)).toBeVisible();
+  await page.keyboard.press("Escape");
 
   // 3-4. Crear usuario con rol de gerente limitado a Juárez (asignación de permisos por sucursal)
   shared.managerEmail = `gerente.juarez.${Date.now()}@e2e.mx`;
@@ -208,7 +227,7 @@ test("15. aislamiento entre sucursales y cambio obligatorio de contraseña", asy
   // Solo ve su sucursal en el selector (sin vista consolidada)
   const options = await page.locator("#branch-selector option").allTextContents();
   expect(options.join("|")).toContain("Juárez");
-  expect(options.join("|")).not.toMatch(/principal|consolidado/i);
+  expect(options.join("|")).not.toMatch(/principal|consolidado|Centro|Norte/i);
 
   // No accede al expediente de un empleado de otra sucursal
   const res = await page.goto(shared.principalEmployeeUrl!);

@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { reqStr, optStr, optDate, emailOpt, phoneOpt, rfcOpt, optId } from "@/lib/zod-helpers";
 
+/** Partes que pueden copiarse de una sucursal modelo al crear una nueva. */
+export const TEMPLATE_PARTS = ["SETTINGS", "STRUCTURE", "SHIFTS", "CHECKLISTS", "PROCEDURES"] as const;
+
 export const organizationSchema = z.object({
   name: reqStr("El nombre comercial"),
   legalName: optStr(200),
@@ -26,6 +29,9 @@ export const branchSchema = z.object({
   adminHours: optStr(200),
   managerEmployeeId: optId,
   notes: optStr(2000),
+  /** Solo al crear: sucursal modelo de la que se copia configuración y estructura (nunca datos operativos). */
+  templateBranchId: optId,
+  copy: z.array(z.enum(TEMPLATE_PARTS)).default([]),
 });
 
 export const branchStatusSchema = z.object({

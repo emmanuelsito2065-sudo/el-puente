@@ -15,7 +15,7 @@ export async function branchOptions(ctx: AuthContext, perm: string, opts: { incl
     where: { organizationId: ctx.orgId, archivedAt: null, ...(scopes === ORG ? {} : { id: { in: scopes } }) },
     orderBy: { name: "asc" },
   });
-  const list = branches.map((b) => ({ value: b.id, label: b.name.replace("Dulcería y Abarrotes El Puente — ", "") }));
+  const list = branches.map((b) => ({ value: b.id, label: `${b.name.replace("Dulcería y Abarrotes El Puente — ", "")}${b.status === "SUSPENDED" ? " (suspendida)" : ""}` }));
   if (opts.includeCorporate && can(ctx, perm, null)) list.unshift({ value: "CORPORATE", label: "Corporativo (toda la organización)" });
   return list;
 }

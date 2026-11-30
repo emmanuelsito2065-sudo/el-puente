@@ -5,7 +5,7 @@
  * - reset: elimina la excepción y la sucursal vuelve a heredar.
  * Todo cambio queda en SettingHistory (solo inserción) y AuditLog.
  */
-import { db } from "@/server/db";
+import { db, type Tx } from "@/server/db";
 import { audit } from "@/server/audit";
 import { type AuthContext, authorize } from "@/server/authz";
 import { AppError } from "@/server/errors";
@@ -61,6 +61,7 @@ export async function setSetting(ctx: AuthContext, input: { key: string; value: 
         oldValue: (prev?.value ?? undefined) as Prisma.InputJsonValue | undefined, newValue: value as Prisma.InputJsonValue, reason: input.reason, changedById: ctx.user.id,
       },
     });
+    await writeMirrorColumn(tx, ctx.orgId, input.branchId, input.key, typeof value === "string" && value ? value : null);
     await audit(ctx, { action: input.branchId ? "SETTING_OVERRIDE" : "SETTING_SET", entityType: "Setting", entityId: input.key, branchId: input.branchId, before: prev?.value, after: value, context: input.reason }, tx);
   });
 }
@@ -75,7 +76,52 @@ export async function resetBranchSetting(ctx: AuthContext, input: { key: string;
     await tx.settingHistory.create({
       data: { organizationId: ctx.orgId, branchId: input.branchId, key: input.key, action: "RESET_TO_INHERITED", oldValue: prev.value as Prisma.InputJsonValue, reason: input.reason, changedById: ctx.user.id },
     });
+    await writeMirrorColumn(tx, ctx.orgId, input.branchId, input.key, null);
     await audit(ctx, { action: "SETTING_RESET", entityType: "Setting", entityId: input.key, branchId: input.branchId, before: prev.value, context: input.reason }, tx);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Parámetros "espejo": la zona horaria y el horario administrativo también se capturan en la
+// ficha de la empresa y de cada sucursal. La fuente de verdad es Setting; las columnas de
+// Organization/Branch se mantienen sincronizadas en ambas direcciones para que nunca se contradigan.
+// ---------------------------------------------------------------------------
+
+export const MIRRORED_KEYS: Record<string, "timezone" | "adminHours"> = { "general.timezone": "timezone", "general.adminHours": "adminHours" };
+
+/** Actualiza la columna espejo de la organización o la sucursal (sin tocar Setting). */
+async function writeMirrorColumn(tx: Tx, orgId: string, branchId: string | null, key: string, value: string | null) {
+  const col = MIRRORED_KEYS[key];
+  if (!col) return;
+  if (branchId) await tx.branch.update({ where: { id: branchId }, data: { [col]: value } });
+  else await tx.organization.update({ where: { id: orgId }, data: { [col]: col === "timezone" ? value ?? "America/Mazatlan" : value } });
+}
+
+/**
+ * Llamado al guardar la ficha de empresa o sucursal: escribe el valor en Setting (corporativo o excepción
+ * de sucursal) con historial. Para una sucursal, un valor vacío elimina la excepción y vuelve a heredar.
+ */
+export async function syncSettingFromRecord(tx: Tx, ctx: AuthContext, key: string, branchId: string | null, value: string | null, reason: string) {
+  const scopeKey = scopeKeyOf(branchId);
+  const where = { organizationId_scopeKey_key: { organizationId: ctx.orgId, scopeKey, key } };
+  const prev = await tx.setting.findUnique({ where });
+  const clean = value?.trim() ? value.trim() : null;
+  if (branchId && clean === null) {
+    if (!prev) return;
+    await tx.setting.delete({ where: { id: prev.id } });
+    await tx.settingHistory.create({ data: { organizationId: ctx.orgId, branchId, key, action: "RESET_TO_INHERITED", oldValue: prev.value as Prisma.InputJsonValue, reason, changedById: ctx.user.id } });
+    return;
+  }
+  const v = clean ?? "";
+  const { value: valid } = validate(key, v);
+  if (prev && prev.value === valid) return;
+  await tx.setting.upsert({
+    where,
+    create: { organizationId: ctx.orgId, branchId, scopeKey, key, value: valid as Prisma.InputJsonValue, reason, updatedById: ctx.user.id },
+    update: { value: valid as Prisma.InputJsonValue, reason, updatedById: ctx.user.id },
+  });
+  await tx.settingHistory.create({
+    data: { organizationId: ctx.orgId, branchId, key, action: branchId ? "OVERRIDE" : "SET", oldValue: (prev?.value ?? undefined) as Prisma.InputJsonValue | undefined, newValue: valid as Prisma.InputJsonValue, reason, changedById: ctx.user.id },
   });
 }
 

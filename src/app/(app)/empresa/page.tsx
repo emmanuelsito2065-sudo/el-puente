@@ -94,7 +94,19 @@ export default async function CompanyPage() {
         title="Sucursales"
         description="Las sucursales no se eliminan: se suspenden o archivan para conservar su historial."
         flush
-        actions={can(ctx, "organization:create", null) ? <FormDialog title="Nueva sucursal" triggerLabel="Nueva sucursal" action={saveBranchAction} fields={branchFields} redirectTo="/empresa/sucursales/" redirectWithId /> : null}
+        actions={can(ctx, "organization:create", null) ? (
+          <FormDialog wide title="Nueva sucursal" description="La nueva sucursal hereda automáticamente toda la configuración corporativa (procedimientos, turnos, listas, categorías, parámetros). Opcionalmente puede copiar lo propio de otra sucursal. Nunca se copian datos operativos: personal, finanzas, tareas o documentos de otra sucursal."
+            triggerLabel="Nueva sucursal" action={saveBranchAction} redirectTo="/empresa/sucursales/" redirectWithId
+            fields={[
+              ...branchFields,
+              { name: "templateBranchId", label: "Copiar configuración propia de (opcional)", type: "select", full: true, emptyLabel: "No copiar: solo heredar lo corporativo", options: branches.filter((b) => !b.archivedAt).map((b) => ({ value: b.id, label: b.name.replace("Dulcería y Abarrotes El Puente — ", "") })) },
+              { name: "copy", label: "Qué copiar de la sucursal modelo", type: "multicheck", help: "Solo aplica si eligió una sucursal modelo. Los procedimientos se copian como borrador para que la nueva sucursal los apruebe.", options: [
+                { value: "SETTINGS", label: "Parámetros propios (excepciones)" }, { value: "STRUCTURE", label: "Departamentos y puestos propios" },
+                { value: "SHIFTS", label: "Turnos propios" }, { value: "CHECKLISTS", label: "Listas de verificación propias" }, { value: "PROCEDURES", label: "Procedimientos propios y excepciones" },
+              ] },
+            ]}
+            defaultValues={{ copy: ["SETTINGS", "STRUCTURE", "SHIFTS", "CHECKLISTS", "PROCEDURES"] }} />
+        ) : null}
       >
         <DataTable
           rows={branches}

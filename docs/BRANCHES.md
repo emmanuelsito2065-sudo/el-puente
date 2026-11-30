@@ -6,6 +6,20 @@
 - Estados: Activa → Suspendida → Archivada. **No se eliminan**; archivar exige reasignar al personal activo.
 - El selector superior filtra todo el sistema por sucursal; "Toda la empresa (consolidado)" solo aparece con ámbito organizacional. Usuarios con una sola sucursal quedan fijos en ella.
 
+## Crear sucursales nuevas (ilimitadas)
+
+*Empresa y sucursales › Nueva sucursal* (requiere ámbito corporativo). No hay límite de sucursales y nada en el sistema depende de que existan solo dos.
+
+- **Siempre hereda** lo corporativo: parámetros, procedimientos, turnos, listas de verificación, departamentos y puestos corporativos, categorías financieras, IVA, plantillas y cuestionarios. No se duplica: un cambio corporativo llega también a la sucursal nueva.
+- **Opcionalmente copia** lo *propio* de una sucursal modelo: parámetros (excepciones), departamentos y puestos (con su jerarquía y responsabilidades reasignadas a las copias), turnos, listas de verificación y procedimientos/excepciones (como **borrador**, para que la nueva sucursal los apruebe; mientras tanto su personal ve el procedimiento corporativo vigente).
+- **Nunca copia** datos operativos: personal, usuarios, cuentas de dinero, movimientos financieros, tareas, documentos, activos, solicitudes, etc. Cada sucursal empieza limpia y aislada.
+- Nombre y código únicos (sin distinguir mayúsculas). Un empleado solo puede ser responsable de una sucursal.
+- La ficha de una sucursal nueva muestra la **puesta en marcha**: registrar personal, asignar responsable, dar acceso a usuarios con rol en la sucursal, registrar su caja o cuenta y contar con turnos.
+- Las sucursales suspendidas aparecen marcadas como "(suspendida)" en las listas de selección.
+- La zona horaria y el horario administrativo capturados en la ficha de la empresa o de la sucursal son los mismos que en *Parámetros* (se sincronizan en ambos sentidos; vacío en la sucursal = hereda).
+
+Verificado por pruebas: creación de varias sucursales, nombres duplicados, herencia sin duplicar, copia desde modelo sin datos operativos, aislamiento de una sucursal nueva frente a las existentes, suspensión y reactivación, sincronización de zona horaria.
+
 ## Parámetros heredables (`src/lib/settings-registry.ts`)
 
 Resolución: **excepción explícita de la sucursal > valor corporativo > valor del sistema**.

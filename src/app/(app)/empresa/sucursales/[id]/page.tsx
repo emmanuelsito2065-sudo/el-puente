@@ -7,7 +7,7 @@ import { PageHeader, Section, DetailList, StatCard, StatusBadge, DataTable, Empt
 import { FormDialog, ConfirmAction } from "@/components/shared/dialogs";
 import { HistoryPanel } from "@/components/shared/history";
 import { saveBranchAction, setBranchStatusAction } from "@/app/actions/organization";
-import { branchIndicators } from "@/modules/organization/service";
+import { branchIndicators, branchReadiness } from "@/modules/organization/service";
 import { employeeOptions } from "@/server/services/lookups";
 import { listResolvedSettings } from "@/server/services/settings";
 import { SETTINGS_BY_KEY } from "@/lib/settings-registry";
@@ -23,11 +23,12 @@ export default async function BranchPage({ params }: { params: Promise<{ id: str
   const { id } = await params;
   const b = await db.branch.findFirst({ where: { id, organizationId: ctx.orgId }, include: { manager: true } });
   if (!b || !can(ctx, "organization:view", b.id)) notFound();
-  const [ind, staff, empOpts, settings] = await Promise.all([
+  const [ind, staff, empOpts, settings, readiness] = await Promise.all([
     branchIndicators(b.id),
     db.employee.findMany({ where: { branchId: b.id, status: { not: "TERMINATED" } }, include: { position: true }, orderBy: { firstName: "asc" }, take: 50 }),
     employeeOptions(ctx),
     listResolvedSettings(ctx.orgId, b.id),
+    branchReadiness(ctx.orgId, b.id),
   ]);
   const overrides = settings.filter((s) => s.source === "BRANCH_OVERRIDE");
   const canEdit = can(ctx, "organization:edit", b.id);
@@ -84,6 +85,19 @@ export default async function BranchPage({ params }: { params: Promise<{ id: str
       </div>
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
+          {readiness.some((r) => !r.done) && (
+            <Section title="Puesta en marcha" description="La sucursal ya hereda toda la configuración corporativa. Complete estos pasos para que opere de forma independiente.">
+              <ul className="space-y-2 text-sm">
+                {readiness.map((r) => (
+                  <li key={r.label} className="flex items-center gap-2">
+                    <span className={r.done ? "text-positive" : "text-muted"} aria-hidden>{r.done ? "✓" : "○"}</span>
+                    {r.done ? <span className="text-muted line-through">{r.label}</span> : <Link className="text-brand hover:underline" href={r.href}>{r.label}</Link>}
+                    <span className="sr-only">{r.done ? "completado" : "pendiente"}</span>
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          )}
           <Section title="Información general">
             <DetailList
               items={[
