@@ -306,10 +306,11 @@ model Department {
   updatedAt      DateTime  @updatedAt
   archivedAt     DateTime?
 
-  parent    Department?  @relation("DeptTree", fields: [parentId], references: [id])
-  children  Department[] @relation("DeptTree")
-  positions Position[]
-  employees Employee[]
+  parent     Department?  @relation("DeptTree", fields: [parentId], references: [id])
+  children   Department[] @relation("DeptTree")
+  positions  Position[]
+  employees  Employee[]
+  procedures Procedure[]
 
   @@index([organizationId, branchId])
 }
@@ -337,6 +338,7 @@ model Position {
   subordinates     Position[]               @relation("PositionTree")
   responsibilities PositionResponsibility[]
   employees        Employee[]
+  procedures       Procedure[]
 
   @@index([organizationId, branchId])
 }
@@ -2191,10 +2193,12 @@ model Procedure {
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 
-  base      Procedure?         @relation("ProcedureOverride", fields: [baseProcedureId], references: [id])
-  overrides Procedure[]        @relation("ProcedureOverride")
-  versions  ProcedureVersion[]
-  tasks     Task[]
+  base       Procedure?         @relation("ProcedureOverride", fields: [baseProcedureId], references: [id])
+  department Department?        @relation(fields: [departmentId], references: [id])
+  position   Position?          @relation(fields: [positionId], references: [id])
+  overrides  Procedure[]        @relation("ProcedureOverride")
+  versions   ProcedureVersion[]
+  tasks      Task[]
 
   @@unique([organizationId, code, branchId])
   @@index([organizationId, branchId])
