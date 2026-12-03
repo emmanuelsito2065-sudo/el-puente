@@ -34,3 +34,14 @@ curl https://dominio/api/health   # {"status":"ok","db":"ok"}
 - [ ] Aviso de privacidad aprobado por la dirección.
 - [ ] Contraseña del superadministrador cambiada en el primer acceso (se fuerza en producción).
 - [ ] Prueba de restauración en entorno aislado (`npm run restore:verify`).
+
+## Instalación económica en un VPS (recomendada)
+
+Un solo servidor Ubuntu 24.04 con 4 GB de RAM (p. ej. Hetzner CX23 o Contabo Cloud VPS S) ejecuta todo: PostgreSQL, la web, el proceso en segundo plano y Caddy con HTTPS automático.
+
+1. Al crear el servidor, pegue `deploy/datos-de-usuario.sh` en "Cloud config / User data" con su correo, contraseña inicial y la URL del repositorio.
+2. El servidor se instala solo (≈15 min). Registro: `/root/el-puente-instalacion.log`; resumen: `/root/EL-PUENTE-LEEME.txt`.
+3. Dirección: `https://<IP>.sslip.io` (o `DOMAIN` si se define un dominio propio apuntado a la IP).
+4. Actualizar: `sudo bash /opt/elpuente/app/deploy/update.sh` (respalda antes de actualizar).
+
+Los secretos se generan en el servidor (`/opt/elpuente/.env`, permisos 600) y nunca se guardan en el repositorio. Respaldos diarios en `/opt/elpuente/backups`; se recomienda además una copia externa.
