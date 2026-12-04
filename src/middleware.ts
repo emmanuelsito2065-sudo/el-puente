@@ -13,10 +13,12 @@ export function middleware(req: NextRequest) {
   if (PUBLIC.some((p) => pathname.startsWith(p))) return NextResponse.next({ request: { headers } });
   if (!req.cookies.get("ep_session")) {
     if (pathname.startsWith("/api/")) return NextResponse.json({ error: "No autenticado" }, { status: 401 });
-    const url = req.nextUrl.clone();
-    url.pathname = "/login";
-    url.search = "";
-    return NextResponse.redirect(url);
+    // Con `next start` detrás de un proxy (Caddy), `req.nextUrl` apunta a localhost:
+    // la redirección se arma con el host y protocolo que recibió el proxy.
+    const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
+    const proto = req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() ?? req.nextUrl.protocol.replace(":", "");
+    const location = host ? `${proto}://${host}/login` : "/login";
+    return new NextResponse(null, { status: 307, headers: { Location: location } });
   }
   return NextResponse.next({ request: { headers } });
 }
