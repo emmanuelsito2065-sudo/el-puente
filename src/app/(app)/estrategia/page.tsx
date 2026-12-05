@@ -6,6 +6,7 @@ import { StatCard, Section, EmptyState, StatusBadge } from "@/components/shared/
 import { objectiveProgress } from "@/modules/strategy/service";
 import { formatDate } from "@/lib/dates";
 import { userNameMap } from "@/server/services/lookups";
+import { PdfButton } from "@/components/shared/pdf-button";
 
 export const metadata = { title: "Estrategia" };
 
@@ -25,6 +26,7 @@ export default async function StrategyHome() {
   const strategic = active.filter((o) => !o.parentId);
   return (
     <div className="space-y-6">
+      <div className="flex justify-end"><PdfButton doc="avance" label="Descargar resumen (PDF)" title="Avance estratégico" /></div>
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Objetivos activos" value={active.length} href="/estrategia/objetivos" />
         <StatCard label="Avance promedio" value={avg === null ? "—" : `${avg.toFixed(0)}%`} tone="brand" />

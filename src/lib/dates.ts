@@ -1,4 +1,14 @@
 /** Utilidades de fecha. Formato del sistema: DD/MM/AAAA. Zona horaria configurable. */
+
+/** Años que ofrecen los selectores de periodo, presupuestos y cierres. */
+export const SYSTEM_YEAR_MIN = 2026;
+export const SYSTEM_YEAR_MAX = 2040;
+export const SYSTEM_YEARS: number[] = Array.from({ length: SYSTEM_YEAR_MAX - SYSTEM_YEAR_MIN + 1 }, (_, i) => SYSTEM_YEAR_MIN + i);
+/** Ajusta un año al rango del sistema. */
+export function clampSystemYear(y: number): number {
+  if (!Number.isFinite(y)) return SYSTEM_YEAR_MIN;
+  return Math.min(SYSTEM_YEAR_MAX, Math.max(SYSTEM_YEAR_MIN, Math.trunc(y)));
+}
 export const DEFAULT_TZ = "America/Mazatlan";
 
 function parts(d: Date, tz: string) {

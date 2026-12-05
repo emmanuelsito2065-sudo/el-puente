@@ -2,6 +2,7 @@ import { db } from "@/server/db";
 import type { AuthContext } from "@/server/authz";
 import { branchOptions } from "@/server/services/lookups";
 import { getSetting } from "@/server/services/settings";
+import { clampSystemYear } from "@/lib/dates";
 
 /** Catálogos para el formulario de movimientos (solo datos necesarios y serializables). */
 export async function financeFormData(ctx: AuthContext) {
@@ -28,7 +29,7 @@ export async function financeFormData(ctx: AuthContext) {
 
 export function periodFromParams(sp: Record<string, string | undefined>) {
   const now = new Date();
-  const year = Number(sp.anio) || now.getUTCFullYear();
+  const year = clampSystemYear(Number(sp.anio) || now.getUTCFullYear());
   const month = sp.mes === "todos" ? null : Number(sp.mes) || now.getUTCMonth() + 1;
   return { year, month };
 }

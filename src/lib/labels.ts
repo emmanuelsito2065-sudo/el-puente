@@ -6,7 +6,7 @@ type L = Record<string, [string, BadgeTone]>;
 export const LABELS = {
   BranchStatus: { ACTIVE: ["Activa", "positive"], SUSPENDED: ["Suspendida", "warning"], ARCHIVED: ["Archivada", "neutral"] },
   UserStatus: { ACTIVE: ["Activo", "positive"], SUSPENDED: ["Suspendido", "warning"] },
-  PublishStatus: { DRAFT: ["Borrador", "neutral"], PUBLISHED: ["Publicado", "positive"], ARCHIVED: ["Archivado", "neutral"] },
+  PublishStatus: { DRAFT: ["En preparación (borrador)", "warning"], PUBLISHED: ["Oficial (publicado)", "positive"], ARCHIVED: ["Archivado (ya no vigente)", "neutral"] },
   EmploymentType: { FULL_TIME: ["Tiempo completo", "neutral"], PART_TIME: ["Medio tiempo", "neutral"], TEMPORARY: ["Temporal", "neutral"], PROBATION: ["Periodo de prueba", "warning"], CONTRACTOR: ["Prestador de servicios", "neutral"], INTERN: ["Practicante", "neutral"] },
   PayPeriod: { DAILY: ["Diario", "neutral"], WEEKLY: ["Semanal", "neutral"], BIWEEKLY: ["Quincenal", "neutral"], MONTHLY: ["Mensual", "neutral"] },
   EmployeeStatus: { ACTIVE: ["Activo", "positive"], ON_LEAVE: ["Con permiso", "info"], SUSPENDED: ["Suspendido", "warning"], TERMINATED: ["Baja", "neutral"] },
@@ -108,3 +108,36 @@ export function options(group: LabelGroup, only?: string[]) {
     .filter(([v]) => !only || only.includes(v))
     .map(([value, [l]]) => ({ value, label: l }));
 }
+
+/**
+ * Explicación en lenguaje sencillo de cada estado: qué significa, quién lo ve y qué pasa al cambiarlo.
+ * Se muestra junto a los filtros y formularios que usan estos estados.
+ */
+export const STATUS_HELP: Partial<Record<LabelGroup, Record<string, string>>> = {
+  PublishStatus: {
+    DRAFT: "Se está redactando o revisando. Solo lo ve la dirección (y quien tenga permiso de editar). Se puede modificar libremente.",
+    PUBLISHED: "Es la versión oficial y vigente. La ve todo el personal con acceso. Si se edita, se crea una versión nueva que vuelve a quedar en preparación hasta aprobarse otra vez; las versiones anteriores quedan en el historial.",
+    ARCHIVED: "Ya no está vigente. Deja de mostrarse al personal, pero nunca se borra: queda en el historial y se puede restaurar.",
+  },
+  ObjectiveStatus: {
+    NOT_STARTED: "Definido, pero aún no se empieza a trabajar en él.",
+    ON_TRACK: "Avanza según lo planeado.",
+    AT_RISK: "Avanza, pero hay señales de que podría no cumplirse a tiempo.",
+    OFF_TRACK: "Va atrasado o lejos de la meta; requiere acciones correctivas.",
+    ACHIEVED: "La meta se cumplió.",
+    CANCELLED: "Se decidió no continuar. Se conserva como referencia.",
+  },
+  WorkStatus: {
+    PLANNED: "Programado, todavía sin iniciar.",
+    ACTIVE: "En ejecución.",
+    ON_HOLD: "Detenido temporalmente.",
+    COMPLETED: "Terminado.",
+    CANCELLED: "Se decidió no realizarlo. Se conserva como referencia.",
+  },
+  RiskStatus: {
+    IDENTIFIED: "Detectado; aún no se toman medidas.",
+    MITIGATING: "Se están aplicando medidas para reducirlo.",
+    MONITORING: "Controlado; se vigila por si cambia.",
+    CLOSED: "Ya no representa un riesgo.",
+  },
+};

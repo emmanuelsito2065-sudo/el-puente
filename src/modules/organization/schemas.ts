@@ -39,3 +39,5 @@ export const branchStatusSchema = z.object({
   status: z.enum(["ACTIVE", "SUSPENDED", "ARCHIVED"]),
   reason: z.string().trim().max(1000).optional(),
 });
+
+export const logoTargetSchema = z.object({ branchId: z.string().trim().optional().nullable().transform((v) => (v ? v : null)) });

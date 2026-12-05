@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { reqStr, optStr, optId, dateStr, optDate, moneyStr, boolish, intStr } from "@/lib/zod-helpers";
+import { SYSTEM_YEAR_MIN, SYSTEM_YEAR_MAX } from "@/lib/dates";
 
 export const KINDS = [
   "INCOME", "EXPENSE", "TRANSFER", "LOAN_RECEIVED", "LOAN_REPAYMENT", "CAPITAL_CONTRIBUTION", "OWNER_WITHDRAWAL",
@@ -72,9 +73,9 @@ export const paymentSchema = z.object({
 
 export const cancelObligationSchema = z.object({ id: z.string().min(1), reason: z.string().trim().min(5, "Indique el motivo.").max(1000) });
 
-export const budgetSchema = z.object({ id: z.string().optional(), name: reqStr("El nombre", 150), year: intStr(2000, 2100), branchId: z.string().min(1, "Seleccione el ámbito."), departmentId: optId, notes: optStr(1000) });
+export const budgetSchema = z.object({ id: z.string().optional(), name: reqStr("El nombre", 150), year: intStr(SYSTEM_YEAR_MIN, SYSTEM_YEAR_MAX), branchId: z.string().min(1, "Seleccione el ámbito."), departmentId: optId, notes: optStr(1000) });
 export const budgetLinesSchema = z.object({ budgetId: z.string().min(1), lines: z.array(z.object({ categoryId: z.string().min(1), month: z.number().int().min(1).max(12), amount: z.string().regex(/^\d{0,12}(\.\d{1,2})?$/) })).max(2000) });
 export const budgetDecisionSchema = z.object({ id: z.string().min(1), status: z.enum(["APPROVED", "CLOSED", "DRAFT"]), reason: z.string().optional() });
 
-export const closingSchema = z.object({ branchId: z.string().min(1), year: intStr(2000, 2100), month: intStr(1, 12) });
+export const closingSchema = z.object({ branchId: z.string().min(1), year: intStr(SYSTEM_YEAR_MIN, SYSTEM_YEAR_MAX), month: intStr(1, 12) });
 export const closingActionSchema = z.object({ id: z.string().min(1), reason: z.string().trim().max(1000).optional(), notes: z.string().trim().max(2000).optional() });

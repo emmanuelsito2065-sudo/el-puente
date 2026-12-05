@@ -35,6 +35,10 @@ model Organization {
   currency   String   @default("MXN")
   locale     String   @default("es-MX")
   adminHours String?
+  /// Logotipo (archivo privado en el almacenamiento). Solo PNG o JPG.
+  logoKey       String?
+  logoMime      String?
+  logoUpdatedAt DateTime?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
@@ -64,6 +68,10 @@ model Branch {
   adminHours        String?
   notes             String?
   managerEmployeeId String?      @unique
+  /// Logotipo propio de la sucursal; si falta se usa el de la organización.
+  logoKey           String?
+  logoMime          String?
+  logoUpdatedAt     DateTime?
   createdAt         DateTime     @default(now())
   updatedAt         DateTime     @updatedAt
   archivedAt        DateTime?

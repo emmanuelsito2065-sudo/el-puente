@@ -25,7 +25,7 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
-  serverExternalPackages: ["@node-rs/argon2", "pg-boss"],
+  serverExternalPackages: ["@node-rs/argon2", "pg-boss", "@react-pdf/renderer"],
   experimental: {
     serverActions: { bodySizeLimit: "12mb" },
   },

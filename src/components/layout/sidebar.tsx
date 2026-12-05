@@ -54,23 +54,37 @@ function NavLinks({ groups, onNavigate }: { groups: NavGroup[]; onNavigate?: () 
   );
 }
 
-function Brand() {
+export interface BrandInfo {
+  /** URL del logo del ámbito activo (sucursal o empresa) o null. */
+  logoUrl: string | null;
+  /** Nombre corto del ámbito activo, p. ej. "Sucursal Juárez" o "Toda la empresa". */
+  scopeName: string;
+}
+
+function Brand({ brand }: { brand?: BrandInfo }) {
   return (
-    <Link href="/panel" className="flex items-center gap-2.5 px-3">
-      <span className="flex h-9 w-9 items-center justify-center rounded-md bg-brand text-sm font-bold text-white">EP</span>
-      <span className="leading-tight">
-        <span className="block text-sm font-semibold text-ink">El Puente</span>
-        <span className="block text-[11px] text-muted">Business Management</span>
+    <Link href="/panel" className="flex min-w-0 items-center gap-2.5 px-3">
+      {brand?.logoUrl ? (
+        <span className="flex h-10 w-14 shrink-0 items-center justify-center">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={brand.logoUrl} alt="Logo" className="max-h-10 max-w-14 object-contain" />
+        </span>
+      ) : (
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-brand text-sm font-bold text-white">EP</span>
+      )}
+      <span className="min-w-0 leading-tight">
+        <span className="block truncate text-sm font-semibold text-ink">El Puente</span>
+        <span className="block truncate text-[11px] text-muted">{brand?.scopeName ?? "Business Management"}</span>
       </span>
     </Link>
   );
 }
 
-export function Sidebar({ groups }: { groups: NavGroup[] }) {
+export function Sidebar({ groups, brand }: { groups: NavGroup[]; brand?: BrandInfo }) {
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border bg-white lg:flex">
       <div className="flex h-16 items-center border-b border-border">
-        <Brand />
+        <Brand brand={brand} />
       </div>
       <div className="flex-1 overflow-y-auto px-3 py-4">
         <NavLinks groups={groups} />
@@ -80,7 +94,7 @@ export function Sidebar({ groups }: { groups: NavGroup[] }) {
   );
 }
 
-export function MobileNav({ groups }: { groups: NavGroup[] }) {
+export function MobileNav({ groups, brand }: { groups: NavGroup[]; brand?: BrandInfo }) {
   const [open, setOpen] = React.useState(false);
   const pathname = usePathname();
   React.useEffect(() => setOpen(false), [pathname]);
@@ -94,7 +108,7 @@ export function MobileNav({ groups }: { groups: NavGroup[] }) {
           <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
           <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-white shadow-xl">
             <div className="flex h-16 items-center justify-between border-b border-border pr-3">
-              <Brand />
+              <Brand brand={brand} />
               <button type="button" onClick={() => setOpen(false)} className="rounded-md p-2 hover:bg-canvas" aria-label="Cerrar menú">
                 <Icons.X className="h-5 w-5" />
               </button>

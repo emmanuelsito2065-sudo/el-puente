@@ -57,6 +57,17 @@ Identidad corporativa versionada · organigrama dinámico y versiones · desempe
 
 Revisión estratégica del manejo de sucursales: se confirmó que no existe límite ni dependencia de las dos sucursales iniciales. Se corrigió la zona horaria/horario capturados en las fichas (no se usaban; ahora son la misma fuente que Parámetros), se agregó la creación a partir de una sucursal modelo (solo configuración y estructura, nunca datos operativos), unicidad de nombre y código, validación de responsable al crear y la guía de puesta en marcha. Pruebas: 87 unitarias/integración (9 nuevas de sucursales) y E2E con 4 sucursales; todas aprobadas.
 
+## Cambio del 05/12/2026: Sección 1 (Dirección) aprobada por el propietario
+
+- **Años 2026–2040** en todos los selectores de año (periodo, presupuestos, cierres); fechas del sistema limitadas a ese rango.
+- **Estados claros**: «En preparación (borrador)», «Oficial (publicado)», «Archivado (ya no vigente)», con explicación desplegable de cada estado (identidad, objetivos, planes y riesgos).
+- **Logos**: uno de la empresa y uno por sucursal (PNG/JPG ≤ 2 MB, validados por contenido). Menú lateral y PDF usan el de la sucursal activa o, si no tiene o en vista consolidada, el de la empresa. `/api/logo` exige sesión y acceso a la sucursal. Migración aditiva `20261205120000_logos`.
+- **Formatos PDF** (`/api/pdf/[doc]`, @react-pdf/renderer): FODA (matriz 2×2), PESTEL (6 columnas + priorización), objetivo SMART, objetivos, planes (qué/quién/cuándo/cuánto/cómo), riesgos (matriz 5×5 con número y nivel escrito), avance, identidad (diseño por tipo) y **plan estratégico completo** (portada, contenido, solo identidad publicada). Firmas opcionales «Elaboró / Autorizó». Color tomado del logo y oscurecido para imprimir bien en blanco y negro.
+- **Pantallas**: formularios guiados con explicación y ejemplo; FODA y PESTEL en tablero; SMART desglosado; matriz de riesgos; identidad redactada por tipo y acomodada automáticamente.
+- **Panel ejecutivo**: gráfica de ventas con rango libre y agrupación por días/semanas/meses/años; solo ingresos aprobados en las categorías de ventas; respeta sucursal y permisos; aviso «Sin ventas registradas en este periodo».
+- **Aislamiento**: cada formato y la gráfica se arman con `canRead`/`branchScope`/`financeScope`; pruebas de integración verifican que un gerente nunca obtiene datos, PDF ni logo de otra sucursal.
+- Pruebas: 117 unitarias/integración y 8 E2E (4 nuevas de la Sección 1); todas aprobadas.
+
 ## Errores conocidos
 
 Ninguno abierto tras la última corrida de pruebas. Corregidos durante el desarrollo: comparación de turnos sin id (detectado por pruebas), lectura de registros existentes en actualizaciones (estrategia, finanzas), esquemas en archivos de Server Actions, exportaciones no permitidas en páginas, uso de flotantes en un saldo.

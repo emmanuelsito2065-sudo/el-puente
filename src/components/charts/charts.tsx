@@ -33,13 +33,13 @@ function TooltipBox({ active, payload, label, money }: { active?: boolean; paylo
 }
 
 /** Barras agrupadas (p. ej. ingresos vs. gastos por mes o por sucursal). */
-export function GroupedBars({ data, xKey, series, money = true, height = 280 }: { data: Record<string, string | number>[]; xKey: string; series: SeriesDef[]; money?: boolean; height?: number }) {
+export function GroupedBars({ data, xKey, series, money = true, height = 280, xInterval = 0 }: { data: Record<string, string | number>[]; xKey: string; series: SeriesDef[]; money?: boolean; height?: number; xInterval?: number | "preserveStartEnd" }) {
   return (
     <div style={{ height }} role="img" aria-label={`Gráfica de barras: ${series.map((s) => s.label).join(", ")}`}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} barGap={2} barCategoryGap="22%" margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
           <CartesianGrid vertical={false} stroke="#EEF0F3" />
-          <XAxis dataKey={xKey} tickLine={false} axisLine={{ stroke: "#E5E7EB" }} tick={{ fontSize: 11, fill: "#6B7280" }} interval={0} />
+          <XAxis dataKey={xKey} tickLine={false} axisLine={{ stroke: "#E5E7EB" }} tick={{ fontSize: 11, fill: "#6B7280" }} interval={xInterval} minTickGap={8} />
           <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "#6B7280" }} tickFormatter={money ? mxn : undefined} width={money ? 72 : 36} />
           <Tooltip content={<TooltipBox money={money} />} cursor={{ fill: "rgba(23,23,23,0.04)" }} />
           {series.length > 1 && <Legend iconType="square" iconSize={10} wrapperStyle={{ fontSize: 12, color: "#171717" }} />}

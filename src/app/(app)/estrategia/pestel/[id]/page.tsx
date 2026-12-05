@@ -9,9 +9,10 @@ import { savePestelAction, savePestelFactorAction, deleteAnalysisItemAction } fr
 import { branchOptions, branchNameMap, branchLabel, userOptions, userNameMap } from "@/server/services/lookups";
 import { formatDate } from "@/lib/dates";
 import { formValues } from "@/lib/form-values";
-import { options, label } from "@/lib/labels";
-import { analysisFields } from "../../fields";
-import type { FieldDef } from "@/components/shared/entity-form";
+import { label } from "@/lib/labels";
+import { analysisFields, pestelFactorFields } from "../../fields";
+import { PdfButton } from "@/components/shared/pdf-button";
+import { STRATEGY_HELP, riskLevel } from "@/lib/strategy-guide";
 
 export default async function PestelDetail({ params }: { params: Promise<{ id: string }> }) {
   const ctx = await requirePage("strategy:view");
@@ -20,25 +21,46 @@ export default async function PestelDetail({ params }: { params: Promise<{ id: s
   if (!a || !canRead(ctx, "strategy:view", a.branchId, true)) notFound();
   const [bopts, bmap, uopts, umap] = await Promise.all([branchOptions(ctx, "strategy:create", { includeCorporate: true }), branchNameMap(ctx.orgId), userOptions(ctx), userNameMap(ctx.orgId)]);
   const canEdit = can(ctx, "strategy:edit", a.branchId);
-  const fFields: FieldDef[] = [
-    { name: "category", label: "Categoría", type: "select", options: options("PestelCategory"), required: true },
-    { name: "impact", label: "Impacto (1-5)", type: "number", min: 1, max: 5, required: true }, { name: "probability", label: "Probabilidad (1-5)", type: "number", min: 1, max: 5, required: true },
-    { name: "ownerUserId", label: "Responsable", type: "select", options: uopts, emptyLabel: "—" },
-    { name: "description", label: "Factor externo", type: "textarea", rows: 2, required: true }, { name: "response", label: "Medidas de respuesta", type: "textarea", rows: 2 },
-  ];
+  const fFields = pestelFactorFields(uopts);
+  const CATS = ["POLITICAL", "ECONOMIC", "SOCIAL", "TECHNOLOGICAL", "ECOLOGICAL", "LEGAL"] as const;
+  const sorted = [...a.factors].sort((x, y) => y.impact * y.probability - x.impact * x.probability);
   const fields = analysisFields(bopts);
   return (
     <div className="space-y-6">
       <PageHeader back={{ href: "/estrategia/pestel", label: "PESTEL" }} title={a.title} description={`${branchLabel(bmap, a.branchId)} · ${formatDate(a.analysisDate)}`}
-        actions={canEdit ? <>
+        actions={<>
+          <PdfButton doc="pestel" id={a.id} title="Análisis PESTEL" />
+          {canEdit ? <>
           <FormDialog title="Editar análisis" triggerLabel="Editar" triggerIcon="edit" triggerVariant="secondary" action={savePestelAction} hidden={{ id: a.id }} fields={fields} defaultValues={formValues(a, fields, { branchId: a.branchId ?? "CORPORATE" })} />
           <FormDialog title="Nuevo factor" triggerLabel="Agregar factor" action={savePestelFactorAction} hidden={{ analysisId: a.id }} fields={fFields} defaultValues={{ impact: "3", probability: "3", category: "ECONOMIC" }} />
-        </> : null} />
-      <Section title="Factores externos" description="Prioridad = impacto × probabilidad." flush>
-        <DataTable rows={a.factors} empty={<p className="px-5 py-4 text-sm text-muted">Sin factores registrados.</p>} columns={[
+          </> : null}
+        </>} />
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+        {CATS.map((c, i) => {
+          const items = a.factors.filter((f) => f.category === c);
+          return (
+            <div key={c} className="flex flex-col overflow-hidden rounded-lg border border-border bg-white">
+              <div className={`px-3 py-2 text-center ${i % 2 ? "bg-brand-50 text-ink" : "bg-brand text-white"}`}>
+                <p className="text-2xl font-bold leading-none">{STRATEGY_HELP.pestel[c].short}</p>
+                <p className="text-sm font-semibold">{label("PestelCategory", c)}</p>
+              </div>
+              <p className="border-b border-border bg-canvas px-3 py-2 text-xs text-muted">{STRATEGY_HELP.pestel[c].help}</p>
+              <ul className="flex-1 space-y-2 px-3 py-2">
+                {items.length === 0 ? <li className="text-xs text-muted">Sin factores.</li> : items.map((f) => {
+                  const sc = f.impact * f.probability;
+                  return <li key={f.id} className="text-sm"><p>{f.description}</p><p className="text-xs text-muted">Prioridad {sc} · {riskLevel(sc).label}</p></li>;
+                })}
+              </ul>
+              {canEdit ? <div className="border-t border-border px-3 py-2"><FormDialog title={`Nuevo factor ${label("PestelCategory", c).toLowerCase()}`} description={STRATEGY_HELP.pestel[c].help} triggerLabel="Agregar" triggerSize="sm" triggerVariant="ghost" action={savePestelFactorAction} hidden={{ analysisId: a.id }} fields={fFields} defaultValues={{ impact: "3", probability: "3", category: c }} /></div> : null}
+            </div>
+          );
+        })}
+      </div>
+      <Section title="Priorización y respuesta" description="Prioridad = impacto × probabilidad. Alto: 15 a 25 · Medio: 8 a 14 · Bajo: 1 a 7." flush>
+        <DataTable rows={sorted} empty={<p className="px-5 py-4 text-sm text-muted">Sin factores registrados.</p>} columns={[
           { key: "c", header: "Categoría", cell: (f) => label("PestelCategory", f.category) },
           { key: "d", header: "Factor", cell: (f) => f.description },
-          { key: "p", header: "Prioridad", align: "right", cell: (f) => <Badge tone={f.impact * f.probability >= 15 ? "negative" : f.impact * f.probability >= 8 ? "warning" : "neutral"}>{f.impact * f.probability}</Badge> },
+          { key: "p", header: "Prioridad", align: "right", cell: (f) => <Badge tone={riskLevel(f.impact * f.probability).tone}>{f.impact * f.probability} · {riskLevel(f.impact * f.probability).label}</Badge> },
           { key: "r", header: "Respuesta", cell: (f) => <span className="text-xs">{f.response}</span> },
           { key: "o", header: "Responsable", cell: (f) => (f.ownerUserId ? umap.get(f.ownerUserId) : "—") },
           { key: "x", header: "", cell: (f) => (canEdit ? <div className="flex gap-1">

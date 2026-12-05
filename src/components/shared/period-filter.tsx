@@ -1,7 +1,7 @@
 "use client";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Select } from "@/components/ui";
-import { MONTHS_ES } from "@/lib/dates";
+import { MONTHS_ES, SYSTEM_YEARS, clampSystemYear } from "@/lib/dates";
 
 /** Selector de periodo (año y mes) que actualiza la URL. */
 export function PeriodFilter({ allowAllMonths = true, branches }: { allowAllMonths?: boolean; branches?: { value: string; label: string }[] }) {
@@ -9,7 +9,7 @@ export function PeriodFilter({ allowAllMonths = true, branches }: { allowAllMont
   const pathname = usePathname();
   const params = useSearchParams();
   const now = new Date();
-  const year = params.get("anio") ?? String(now.getUTCFullYear());
+  const year = String(clampSystemYear(Number(params.get("anio") ?? now.getUTCFullYear())));
   const month = params.get("mes") ?? String(now.getUTCMonth() + 1);
   const set = (k: string, v: string) => {
     const p = new URLSearchParams(params.toString());
@@ -17,7 +17,7 @@ export function PeriodFilter({ allowAllMonths = true, branches }: { allowAllMont
     else p.delete(k);
     router.replace(`${pathname}?${p.toString()}`);
   };
-  const years = Array.from({ length: 6 }, (_, i) => String(now.getUTCFullYear() - 4 + i));
+  const years = SYSTEM_YEARS.map(String);
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Select aria-label="Año" value={year} onChange={(e) => set("anio", e.target.value)} className="w-auto">{years.map((y) => <option key={y} value={y}>{y}</option>)}</Select>

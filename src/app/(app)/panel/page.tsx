@@ -11,7 +11,9 @@ import { periodFromParams } from "@/modules/finance/queries";
 import { branchNameMap } from "@/server/services/lookups";
 import { getSetting } from "@/server/services/settings";
 import { formatMXN, dec } from "@/lib/money";
-import { formatDate, formatDateTime, MONTHS_ES, addDays } from "@/lib/dates";
+import { formatDate, formatDateTime, MONTHS_ES, addDays, localDateString } from "@/lib/dates";
+import { salesChart } from "@/modules/dashboard/sales";
+import { normalizeSalesRange, SALES_GROUPS, SALES_MIN_DATE, SALES_MAX_DATE } from "@/lib/sales-series";
 
 export const metadata = { title: "Panel ejecutivo" };
 
@@ -22,6 +24,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const sp = await searchParams;
   const { year, month } = periodFromParams(sp);
   const [d, bmap, tz] = await Promise.all([dashboardData(ctx, year, month), branchNameMap(ctx.orgId), getSetting(ctx.orgId, "general.timezone", ctx.activeBranchId)]);
+  const salesRange = normalizeSalesRange({ from: sp.ventas_desde, to: sp.ventas_hasta, group: sp.ventas_por }, localDateString(new Date(), tz));
+  const sales = await salesChart(ctx, salesRange);
   const upcoming = can(ctx, "calendar:view") ? (await calendarFeed(ctx, new Date(), addDays(new Date(), 7))).sort((a, b) => a.start.localeCompare(b.start)).slice(0, 8) : [];
   const fin = d.finance as Fin | undefined;
   const period = month ? `${MONTHS_ES[month - 1]} ${year}` : `${year}`;
@@ -61,6 +65,21 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             <StatCard label="Resultado financiero estimado" value={formatMXN(fin.net)} tone={dec(fin.net).isNegative() ? "negative" : "positive"} hint={`Pendientes de aprobación: ${d.pendingApprovals} · Por pagar vencido: ${formatMXN(d.overduePayables as string)}`} href="/finanzas" />
           </div>
           {fin.hasData && fin.warnings.length > 0 && <p className="text-xs text-warning">{fin.warnings[0]}</p>}
+          <Section title="Ventas" description={`${scopeLabel} · ventas aprobadas registradas en Finanzas (categorías «Ingresos por ventas» y «Ventas de mayoreo»), sin IVA.`}>
+            <form method="get" className="mb-4 flex flex-wrap items-end gap-3">
+              {Object.entries(sp).filter(([k]) => !k.startsWith("ventas_")).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
+              <label className="text-sm"><span className="mb-1 block text-xs text-muted">Del día</span><input type="date" name="ventas_desde" defaultValue={salesRange.from} min={SALES_MIN_DATE} max={SALES_MAX_DATE} className="input-base w-auto" /></label>
+              <label className="text-sm"><span className="mb-1 block text-xs text-muted">Al día</span><input type="date" name="ventas_hasta" defaultValue={salesRange.to} min={SALES_MIN_DATE} max={SALES_MAX_DATE} className="input-base w-auto" /></label>
+              <label className="text-sm"><span className="mb-1 block text-xs text-muted">Ver por</span>
+                <select name="ventas_por" defaultValue={salesRange.group} className="input-base w-auto">{SALES_GROUPS.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}</select>
+              </label>
+              <button type="submit" className="inline-flex h-9 items-center rounded-md bg-brand px-4 text-sm font-medium text-white hover:bg-brand-700">Ver ventas</button>
+              {sales?.hasData ? <p className="ml-auto text-sm">Total del periodo: <b className="tabular-nums">{formatMXN(sales.total)}</b></p> : null}
+            </form>
+            {salesRange.error ? <p className="rounded-md border border-warning/30 bg-warning-soft px-3 py-2 text-sm text-warning">{salesRange.error}</p>
+              : sales?.hasData ? <GroupedBars data={sales.buckets.map((b) => ({ periodo: b.label, Ventas: Number(b.total) }))} xKey="periodo" series={[{ key: "Ventas", label: "Ventas", color: INCOME }]} xInterval="preserveStartEnd" height={300} />
+              : <EmptyState title="Sin ventas registradas en este periodo" description="Las ventas se registran en Finanzas como ingresos en las categorías de ventas y deben estar aprobadas." />}
+          </Section>
           <div className="grid gap-6 xl:grid-cols-2">
             <Section title={`Ingresos y gastos por mes · ${year}`} description="Base devengada, sin IVA trasladado.">
               {hasMonthly ? <GroupedBars data={monthly!} xKey="mes" series={[{ key: "Ingresos", label: "Ingresos", color: INCOME }, { key: "Gastos", label: "Gastos", color: EXPENSE }]} /> : <EmptyState title="Sin movimientos aprobados en el año" description="Registre ingresos y gastos en Finanzas para ver la evolución." />}

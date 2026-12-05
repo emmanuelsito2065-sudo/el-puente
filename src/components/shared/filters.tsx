@@ -9,6 +9,8 @@ export interface FilterDef {
   label: string;
   type: "search" | "select" | "date" | "month";
   options?: { value: string; label: string }[];
+  /** Texto de la opción "todos" (por defecto "<label>: todos"). */
+  allLabel?: string;
 }
 
 /** Barra de filtros: modifica los parámetros de la URL, que la página de servidor usa para consultar. */
@@ -51,7 +53,7 @@ export function ListFilters({ filters }: { filters: FilterDef[] }) {
         if (f.type === "select")
           return (
             <Select key={f.name} aria-label={f.label} value={params.get(f.name) ?? ""} onChange={(e) => update(f.name, e.target.value)} className="w-auto min-w-[150px]">
-              <option value="">{f.label}: todos</option>
+              <option value="">{f.allLabel ?? `${f.label}: todos`}</option>
               {f.options?.map((o) => (
                 <option key={o.value} value={o.value}>{o.label}</option>
               ))}

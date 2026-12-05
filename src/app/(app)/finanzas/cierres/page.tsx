@@ -7,7 +7,7 @@ import { FormDialog, ConfirmAction } from "@/components/shared/dialogs";
 import { prepareClosingAction, closePeriodAction, reopenPeriodAction } from "@/app/actions/finance";
 import { branchOptions, branchNameMap, branchLabel, userNameMap } from "@/server/services/lookups";
 import { formatMXN } from "@/lib/money";
-import { formatDateTime, MONTHS_ES } from "@/lib/dates";
+import { formatDateTime, MONTHS_ES, SYSTEM_YEARS, clampSystemYear } from "@/lib/dates";
 
 export const metadata = { title: "Cierres mensuales" };
 
@@ -23,8 +23,8 @@ export default async function ClosingsPage() {
     <Card>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
         <p className="max-w-3xl text-sm text-muted">Preparar el cierre revisa inconsistencias. Al cerrar, el periodo queda bloqueado: no se registran ni aprueban movimientos con fecha en él; las correcciones se hacen con ajustes documentados en un periodo abierto. «Corporativo» cierra el periodo para toda la empresa.</p>
-        {can(ctx, "finance:close") && <FormDialog title="Preparar cierre" triggerLabel="Preparar cierre" action={prepareClosingAction} defaultValues={{ year: String(now.getUTCFullYear()), month: String(now.getUTCMonth() || 12), branchId: ctx.activeBranchId ?? "CORPORATE" }}
-          fields={[{ name: "branchId", label: "Ámbito", type: "select", options: scopes, required: true }, { name: "year", label: "Año", type: "number", required: true }, { name: "month", label: "Mes", type: "select", required: true, options: MONTHS_ES.map((m, i) => ({ value: String(i + 1), label: m })) }]} />}
+        {can(ctx, "finance:close") && <FormDialog title="Preparar cierre" triggerLabel="Preparar cierre" action={prepareClosingAction} defaultValues={{ year: String(clampSystemYear(now.getUTCMonth() === 0 ? now.getUTCFullYear() - 1 : now.getUTCFullYear())), month: String(now.getUTCMonth() || 12), branchId: ctx.activeBranchId ?? "CORPORATE" }}
+          fields={[{ name: "branchId", label: "Ámbito", type: "select", options: scopes, required: true }, { name: "year", label: "Año", type: "select", required: true, options: SYSTEM_YEARS.map((y) => ({ value: String(y), label: String(y) })) }, { name: "month", label: "Mes", type: "select", required: true, options: MONTHS_ES.map((m, i) => ({ value: String(i + 1), label: m })) }]} />}
       </div>
       <DataTable rows={rows} empty={<EmptyState title="Sin cierres registrados" />} columns={[
         { key: "p", header: "Periodo", cell: (c) => `${MONTHS_ES[c.month - 1]} ${c.year}` },

@@ -4,7 +4,9 @@ import { can, scopesFor, ORG } from "@/server/authz";
 import { db } from "@/server/db";
 import { PageHeader, Section, DetailList, DataTable, EmptyState, StatusBadge } from "@/components/shared/page";
 import { FormDialog } from "@/components/shared/dialogs";
-import { updateOrganizationAction, saveBranchAction } from "@/app/actions/organization";
+import { LogoUpload } from "@/components/shared/logo-upload";
+import { resolveLogo, logoUrl } from "@/modules/organization/logo";
+import { updateOrganizationAction, saveBranchAction, uploadLogoAction, removeLogoAction } from "@/app/actions/organization";
 import { employeeOptions } from "@/server/services/lookups";
 import { SETTINGS_BY_KEY } from "@/lib/settings-registry";
 import { formatDate } from "@/lib/dates";
@@ -28,6 +30,7 @@ export default async function CompanyPage() {
     }),
     employeeOptions(ctx),
   ]);
+  const orgLogo = await resolveLogo(ctx.orgId, null);
 
   const orgFields: FieldDef[] = [
               { name: "name", label: "Nombre comercial", required: true },
@@ -88,6 +91,10 @@ export default async function CompanyPage() {
             { label: "Horario administrativo", value: org.adminHours },
           ]}
         />
+      </Section>
+
+      <Section title="Logo de la empresa" description="Se usa en «Toda la empresa (consolidado)», en los PDF corporativos y en las sucursales que no tengan logo propio.">
+        <LogoUpload url={logoUrl(null, orgLogo)} branchId={null} ownLogo={!!orgLogo} canEdit={can(ctx, "organization:edit", null)} upload={uploadLogoAction} remove={removeLogoAction} />
       </Section>
 
       <Section

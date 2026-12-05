@@ -6,7 +6,9 @@ import { db } from "@/server/db";
 import { PageHeader, Section, DetailList, StatCard, StatusBadge, DataTable, EmptyState } from "@/components/shared/page";
 import { FormDialog, ConfirmAction } from "@/components/shared/dialogs";
 import { HistoryPanel } from "@/components/shared/history";
-import { saveBranchAction, setBranchStatusAction } from "@/app/actions/organization";
+import { saveBranchAction, setBranchStatusAction, uploadLogoAction, removeLogoAction } from "@/app/actions/organization";
+import { LogoUpload } from "@/components/shared/logo-upload";
+import { resolveLogo, logoUrl } from "@/modules/organization/logo";
 import { branchIndicators, branchReadiness } from "@/modules/organization/service";
 import { employeeOptions } from "@/server/services/lookups";
 import { listResolvedSettings } from "@/server/services/settings";
@@ -30,6 +32,7 @@ export default async function BranchPage({ params }: { params: Promise<{ id: str
     listResolvedSettings(ctx.orgId, b.id),
     branchReadiness(ctx.orgId, b.id),
   ]);
+  const logo = await resolveLogo(ctx.orgId, b.id);
   const overrides = settings.filter((s) => s.source === "BRANCH_OVERRIDE");
   const canEdit = can(ctx, "organization:edit", b.id);
   const branchFields: FieldDef[] = [
@@ -75,6 +78,9 @@ export default async function BranchPage({ params }: { params: Promise<{ id: str
           </>
         }
       />
+      <Section title="Logo de la sucursal" description="Se muestra arriba a la izquierda cuando se trabaja en esta sucursal y en sus PDF. Si no se carga, se usa el logo de la empresa.">
+        <LogoUpload url={logoUrl(b.id, logo)} branchId={b.id} ownLogo={logo?.ownerBranchId === b.id} canEdit={canEdit} upload={uploadLogoAction} remove={removeLogoAction} fallbackNote="Esta sucursal aún no tiene logo propio: se muestra el de la empresa." />
+      </Section>
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
         <StatCard label="Personal activo" value={ind.employees} href="/rh" />
         <StatCard label="Vacantes abiertas" value={ind.openVacancies} href="/reclutamiento" />

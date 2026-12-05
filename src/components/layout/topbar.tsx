@@ -7,11 +7,11 @@ import { Bell, CalendarDays, ChevronDown, LogOut, Search, KeyRound, Building } f
 import { toast } from "sonner";
 import { initials } from "@/lib/utils";
 import type { NavGroup } from "@/components/layout/nav";
-import { MobileNav } from "@/components/layout/sidebar";
+import { MobileNav, type BrandInfo } from "@/components/layout/sidebar";
 
 type Act = (i: never) => Promise<{ ok: boolean; error?: string }>;
 
-export function Topbar({ user, branches, activeBranchId, canConsolidate, unread, nav, setBranch, logout }: {
+export function Topbar({ user, branches, activeBranchId, canConsolidate, unread, nav, setBranch, logout, brand }: {
   user: { name: string; email: string; roles: string };
   branches: { id: string; name: string; status: string }[];
   activeBranchId: string | null;
@@ -20,6 +20,7 @@ export function Topbar({ user, branches, activeBranchId, canConsolidate, unread,
   nav: NavGroup[];
   setBranch: Act;
   logout: Act;
+  brand?: BrandInfo;
 }) {
   const router = useRouter();
   const [q, setQ] = React.useState("");
@@ -32,7 +33,7 @@ export function Topbar({ user, branches, activeBranchId, canConsolidate, unread,
 
   return (
     <header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-border bg-white/95 px-3 backdrop-blur sm:gap-3 sm:px-6">
-      <MobileNav groups={nav} />
+      <MobileNav groups={nav} brand={brand} />
       <div className="flex min-w-0 items-center gap-2">
         <Building className="hidden h-4 w-4 text-muted sm:block" />
         <label htmlFor="branch-selector" className="sr-only">Sucursal</label>
