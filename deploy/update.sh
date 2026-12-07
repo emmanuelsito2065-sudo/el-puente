@@ -6,6 +6,7 @@ BASE=/opt/elpuente
 APP=$BASE/app
 set -a; . "$BASE/.env"; set +a
 cd "$APP"
+git config --global --get-all safe.directory 2>/dev/null | grep -qxF "$APP" || git config --global --add safe.directory "$APP"
 echo "[el-puente] Respaldo previo a la actualización"
 sudo -u elpuente --preserve-env npx tsx scripts/backup.ts || { echo "El respaldo falló; actualización cancelada."; exit 1; }
 CLONE_URL=$(git remote get-url origin)

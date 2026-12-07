@@ -60,6 +60,8 @@ mkdir -p "$BASE" "$BASE/storage" "$BASE/backups"
 # ---------------------------------------------------------------- código
 CLONE_URL="$REPO_URL"
 if [ -n "${GITHUB_TOKEN:-}" ]; then CLONE_URL="${REPO_URL/https:\/\//https://x-access-token:${GITHUB_TOKEN}@}"; fi
+# La carpeta pertenece al usuario del servicio; git exige marcarla como segura para usarla como root.
+git config --global --get-all safe.directory 2>/dev/null | grep -qxF "$APP" || git config --global --add safe.directory "$APP"
 if [ -d "$APP/.git" ]; then
   log "Actualizando código"
   git -C "$APP" remote set-url origin "$CLONE_URL"
