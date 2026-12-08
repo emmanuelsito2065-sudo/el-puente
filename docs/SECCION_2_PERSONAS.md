@@ -34,6 +34,11 @@ Regla permanente: las sucursales nunca mezclan información (pantallas, organigr
   En todos los campos (nombre, apellidos, número de empleado, correo, teléfono, sucursal, departamento, puesto,
   responsable directo, fecha de contratación, tipo de relación laboral, horario de referencia, salario, periodicidad,
   nacimiento, RFC, CURP, NSS, domicilio, contacto/teléfono/parentesco de emergencia, motivo del cambio).
+- **RH3. Departamento, Puesto y Responsable directo nunca "vacíos sin explicación":** hoy salen vacíos porque aún no
+  se han creado departamentos/puestos en Organización. Propuesta (pendiente de que el propietario elija):
+  (a) aviso claro "Aún no hay departamentos/puestos" con enlace a Organización, y/o
+  (b) opción "+ Crear nuevo" ahí mismo sin salir del formulario.
+  Además, las listas deben mostrar solo lo de la **sucursal elegida** y lo corporativo (nunca de otra sucursal).
 - **RH2. Foto del colaborador** en el expediente (necesaria para el organigrama, ver O2).
 ## 2.3 Reclutamiento — pendiente de revisión
 ## 2.4 Horarios — pendiente de revisión
