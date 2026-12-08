@@ -35,7 +35,7 @@ Regla permanente: las sucursales nunca mezclan información (pantallas, organigr
   responsable directo, fecha de contratación, tipo de relación laboral, horario de referencia, salario, periodicidad,
   nacimiento, RFC, CURP, NSS, domicilio, contacto/teléfono/parentesco de emergencia, motivo del cambio).
 - **RH3. Departamento, Puesto y Responsable directo nunca "vacíos sin explicación":** hoy salen vacíos porque aún no
-  se han creado departamentos/puestos en Organización. Propuesta (pendiente de que el propietario elija):
+  se han creado departamentos/puestos en Organización. **Elegido: las dos (c)**:
   (a) aviso claro "Aún no hay departamentos/puestos" con enlace a Organización, y/o
   (b) opción "+ Crear nuevo" ahí mismo sin salir del formulario.
   Además, las listas deben mostrar solo lo de la **sucursal elegida** y lo corporativo (nunca de otra sucursal).
