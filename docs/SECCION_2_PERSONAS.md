@@ -100,6 +100,13 @@ Los 10 pasos son fundamentales y obligatorios.
   · 9 Prueba y contratación). Se reutiliza lo que ya existe (filtro, cuestionario, referencias, entrevistas,
   contratación → pasa a Recursos humanos); no debe haber dos lugares distintos para lo mismo. Sin perder datos.
 
+**RC9. Cuestionarios** (aprobado: "tú prosigue"):
+- Se queda como el lugar donde el propietario **escribe y guarda sus preguntas** (documentadas, por puesto).
+- Campo para **pegar el enlace de Google Forms** de cada cuestionario.
+- En el **paso 5**, por candidato: elegir cuestionario y anotar **"Cumple / No cumple"** + notas; opcional subir
+  archivo de respuestas.
+- Lo principal son **preguntas abiertas**; las de puntos/escala se conservan como opción. Sin perder datos.
+
 **RC7.** Otra pestaña **"Capacitación"** (después de Vacantes / Reclutamiento 10 pasos). Se **selecciona el
 colaborador** y ahí se agrega todo lo que necesita (propuesta aprobada por el propietario):
 - **Lista de lo que debe aprender, que se va palomeando** (se arma desde la Descripción de puestos de Organización);
