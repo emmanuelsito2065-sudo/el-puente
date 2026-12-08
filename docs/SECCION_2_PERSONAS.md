@@ -98,7 +98,7 @@ colaborador** y ahí se agrega todo lo que necesita (propuesta aprobada por el p
   - "Para nosotros / quien capacita" (material interno para revisar coherentemente que cumpla sus responsabilidades);
 - **quién lo capacita** (confirmado);
 - **plan de capacitación con la duración del periodo de prueba elegido en el paso 9** (30 días, 2 meses, etc.);
-- evaluación al final del periodo de prueba;
+- **evaluación al final del periodo de prueba** (confirmado);
 - PDF con firma "Recibí capacitación".
 ## 2.4 Horarios — pendiente de revisión
 ## 2.5 Responsabilidades — pendiente de revisión
