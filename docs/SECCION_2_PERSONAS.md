@@ -159,7 +159,9 @@ Al propietario NO le gusta cómo está hoy. Hay "una desorganización muy fuerte
   **"apoyo"** (6:30 → 4 h → se va → regresa 4 h antes de las 7 pm) para **cubrir al que descansa**.
   → Planear por **mes** (vista de 4–5 semanas), **rotación** de turnos entre colaboradores, plantilla "Apoyo" que se
   liga al colaborador que descansa ese día.
-- Dijo "lo más importante son los hombres aquí" → **pendiente aclarar** (¿hombres o "los horarios"?).
+- **Aclarado:** "lo más importante son los hombres" = el personal que **reparte y carga** pedidos; con uno solo no
+  alcanza cuando hay muchos pedidos. → Mínimo de **repartidores/cargadores** (propuesta: 2 en la mañana y 2 en la
+  tarde, editable). Se controla **por puesto/rol** (Repartidor / Cargador), no por sexo, para cumplir la ley.
 
 **Propuesta de Claude H1–H5 (aprobación pendiente):**
 - Plantillas de horario (incluye turno partido con 2 bloques) con color.
