@@ -53,7 +53,7 @@ Regla permanente: las sucursales nunca mezclan información (pantallas, organigr
   solo de la sucursal elegida + corporativos, aviso si está vacío y "+ Crear nuevo").
 - Todo ligado por sucursal: una vacante de Juárez nunca se mezcla con otra sucursal.
 - "Tipo de contratación" = forma de contratación (tiempo completo, medio tiempo, temporal, periodo de prueba,
-  prestador de servicios, practicante). Pendiente: el propietario decide si se queda / cambia.
+  prestador de servicios, practicante). **Se queda igual** (confirmado).
 - **RC3. Horario:** se queda en la vacante y se escribe aquí (texto libre: días y horas). No se toma de otro módulo:
   Reclutamiento es el punto de partida antes de contratar y de aquí se desglosa lo demás.
 ## 2.4 Horarios — pendiente de revisión
