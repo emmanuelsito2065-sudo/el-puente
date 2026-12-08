@@ -184,5 +184,12 @@ organización de una gran empresa: Organización (puestos, descripción) ↔ Rec
 Reclutamiento (vacante → 10 pasos → contratación → expediente) ↔ Capacitación ↔ Horarios (rol desde el puesto) ↔
 Responsabilidades ↔ Desempeño. Siempre por sucursal, sin mezclar.
 
-## 2.5 Responsabilidades — pendiente de revisión
+## 2.5 Responsabilidades — revisado (aprobado)
+- **R1. Un solo lugar de captura:** las responsabilidades se escriben **una vez** en la **Descripción del puesto**
+  (Organización, O4) con su **frecuencia** (diaria, semanal, quincenal, mensual, trimestral, anual, eventual) y
+  evidencia opcional. Los manuales paso a paso viven en **Procedimientos** (módulo existente) y se usan en
+  **Capacitación** (RC7). Nada se escribe dos veces.
+- **R2.** "Responsabilidades" queda como **vista de consulta**: qué le toca a cada puesto/colaborador hoy, esta
+  semana, este mes; filtros por departamento y frecuencia; por sucursal.
+- **R3. PDF por colaborador** "Mis responsabilidades" con firma "Recibí".
 ## 2.6 Desempeño y bonos — pendiente de revisión
