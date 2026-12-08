@@ -62,13 +62,33 @@ Regla permanente: las sucursales nunca mezclan información (pantallas, organigr
   y Perfil del candidato. Esos datos se trabajarán en un **proceso de reclutamiento de 10 pasos** (por definir con el
   propietario). La vacante solo lleva lo esencial (lista final pendiente de confirmar).
 
-### Proceso de reclutamiento en 10 pasos (dictado por el propietario, en curso)
+### Proceso de reclutamiento en 10 pasos (dictado por el propietario — OBLIGATORIO, no omitir nada)
+**RC6.** Nueva pestaña **al lado de "Vacantes"** (título dicho por el propietario: "Capacitación 10 pasos" — confirmar
+nombre final). Arriba se **elige la vacante** ya creada y se avanza por los 10 pasos, todo documentado y por sucursal.
+Los 10 pasos son fundamentales y obligatorios.
+
 1. **Descripción del puesto:** documento muy específico de lo que se busca: funciones, cómo debe ser la persona,
    habilidades, puesto, objetivos y metas del puesto dentro de la organización, cuánto y cómo se le pagará al inicio.
-   (Nota: pedir sexo/género en una vacante puede ser discriminatorio en México; revisar con el propietario.)
+   (Nota: pedir sexo/género puede ser discriminatorio en México; pendiente de decisión del propietario: A/B/C.)
 2. **Perfil ideal del futuro colaborador:** educación, habilidades para el área, estilo de comportamiento
-   (modelo **DISC**)… (dictado en curso)
-3–10. Pendientes de dictar.
+   (modelo **DISC**) y **experiencia** que debe tener en ese puesto.
+3. **Publicar la oferta:** p. ej. grupos de Facebook, letrero con buen diseño.
+4. **Primer filtro:** revisar y evaluar las solicitudes que lleguen; elegir unas cuantas (p. ej. 5 o las que se quieran).
+5. **Segundo filtro – cuestionario exprés:** enviar a los elegidos un cuestionario (por **Google Forms**) con
+   **preguntas abiertas** para revisar que cumplan los requisitos. El propietario escribirá el cuestionario y debe
+   quedar guardado/documentado aquí (simple). NO incluir preguntas tipo "¿por qué te despidieron?" — eso es en la
+   entrevista presencial.
+6. **Referencias:** pedir **mínimo 2 referencias** de trabajos anteriores: motivo de salida/despido, cómo era, trato, etc.
+7. **Entrevista:** citarlos; empezar puntual y no dejar entrar a quien llegue tarde. Vender el negocio y su ADN,
+   explicar el puesto (ya definido en el paso 1). Luego preguntas individuales: estudios, experiencia, habilidades,
+   por qué dejó el trabajo anterior, por qué quiere trabajar aquí ("cómo se enteró" es poco relevante).
+8. **Elegir a los 2 mejores** y agradecer a los demás (llamar/avisar a todos).
+9. **Periodo de prueba:** al contratar al elegido, acordar prueba (1–2 meses, proyecto específico, trabajo normal o
+   prestación de servicios) y ver si se necesita contrato para la prueba.
+10. **Capacitación en el puesto:** todo el material y el sistema documentado paso a paso de ese puesto específico
+    (responsabilidades, procesos), como hacen las grandes empresas. Propuesta de Claude pendiente de aprobación
+    (ver mensaje: plan de inducción con lista de pendientes, material, responsable, plan de 30 días, evaluación al
+    final de la prueba y firma "Recibí capacitación").
 ## 2.4 Horarios — pendiente de revisión
 ## 2.5 Responsabilidades — pendiente de revisión
 ## 2.6 Desempeño y bonos — pendiente de revisión
