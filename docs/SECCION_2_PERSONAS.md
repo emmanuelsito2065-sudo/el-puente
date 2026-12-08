@@ -45,7 +45,15 @@ Regla permanente: las sucursales nunca mezclan información (pantallas, organigr
   Además, las listas deben mostrar solo lo de la **sucursal elegida** y lo corporativo (nunca de otra sucursal).
 - RH1 confirmado de nuevo por el propietario (circulito ⓘ en cada campo).
 - **RH2. Foto del colaborador** en el expediente (necesaria para el organigrama, ver O2).
-## 2.3 Reclutamiento — **aún no revisado** (el propietario pasó directo a Horarios; volver a él antes de ejecutar)
+## 2.3 Reclutamiento (en revisión, en orden: Vacantes → Solicitudes → Cuestionarios → Aviso)
+
+### Vacantes — formulario "Nueva vacante"
+- **RC1. Quitar el campo "Puesto del organigrama"** del formulario (el organigrama será editable a mano; no conviene ligarlo aquí).
+- **RC2. Departamento:** se queda, opcional, ligado a los departamentos de Organización (mismas reglas que RH3:
+  solo de la sucursal elegida + corporativos, aviso si está vacío y "+ Crear nuevo").
+- Todo ligado por sucursal: una vacante de Juárez nunca se mezcla con otra sucursal.
+- "Tipo de contratación" = forma de contratación (tiempo completo, medio tiempo, temporal, periodo de prueba,
+  prestador de servicios, practicante). Pendiente: el propietario decide si se queda / cambia.
 ## 2.4 Horarios — pendiente de revisión
 ## 2.5 Responsabilidades — pendiente de revisión
 ## 2.6 Desempeño y bonos — pendiente de revisión
