@@ -107,6 +107,12 @@ Los 10 pasos son fundamentales y obligatorios.
   archivo de respuestas.
 - Lo principal son **preguntas abiertas**; las de puntos/escala se conservan como opción. Sin perder datos.
 
+**RC10. Aviso de privacidad** (aprobado):
+- **Plantilla ya escrita** (LFPDPPP) con espacios para nombre del negocio, domicilio y correo de contacto; con nota de
+  que la revise un abogado/contador antes de usarla (Claude no da asesoría legal; el texto final lo decide la dirección).
+- **Versión automática** con la fecha al guardar cambios (ya no se escribe a mano).
+- **Aviso claro**: "Sin aviso de privacidad no se pueden publicar vacantes" + botón directo para llenarlo.
+
 **RC7.** Otra pestaña **"Capacitación"** (después de Vacantes / Reclutamiento 10 pasos). Se **selecciona el
 colaborador** y ahí se agrega todo lo que necesita (propuesta aprobada por el propietario):
 - **Lista de lo que debe aprender, que se va palomeando** (se arma desde la Descripción de puestos de Organización);
