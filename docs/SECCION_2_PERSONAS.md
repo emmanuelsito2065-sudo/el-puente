@@ -63,13 +63,13 @@ Regla permanente: las sucursales nunca mezclan información (pantallas, organigr
   propietario). La vacante solo lleva lo esencial (lista final pendiente de confirmar).
 
 ### Proceso de reclutamiento en 10 pasos (dictado por el propietario — OBLIGATORIO, no omitir nada)
-**RC6.** Nueva pestaña **al lado de "Vacantes"** (título dicho por el propietario: "Capacitación 10 pasos" — confirmar
-nombre final). Arriba se **elige la vacante** ya creada y se avanza por los 10 pasos, todo documentado y por sucursal.
+**RC6.** Nueva pestaña **al lado de "Vacantes"** con el título **"Reclutamiento 10 pasos"** (confirmado). Arriba se **elige la vacante** ya creada y se avanza por los 10 pasos, todo documentado y por sucursal.
 Los 10 pasos son fundamentales y obligatorios.
 
 1. **Descripción del puesto:** documento muy específico de lo que se busca: funciones, cómo debe ser la persona,
    habilidades, puesto, objetivos y metas del puesto dentro de la organización, cuánto y cómo se le pagará al inicio.
-   (Nota: pedir sexo/género puede ser discriminatorio en México; pendiente de decisión del propietario: A/B/C.)
+   **Decisión (opción C):** NO pedir hombre/mujer; en su lugar escribir lo que el puesto realmente requiere
+   (p. ej. "que pueda cargar 25 kg"), para evitar discriminación según la ley mexicana.
 2. **Perfil ideal del futuro colaborador:** educación, habilidades para el área, estilo de comportamiento
    (modelo **DISC**) y **experiencia** que debe tener en ese puesto.
 3. **Publicar la oferta:** p. ej. grupos de Facebook, letrero con buen diseño.
