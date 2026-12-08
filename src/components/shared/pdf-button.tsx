@@ -37,8 +37,8 @@ export function PdfButton({ doc, id, label = "Descargar PDF", title, variant = "
       if (id) qs.set("id", id);
       for (const [k, v] of Object.entries(params ?? {})) qs.set(k, v);
       if (choose) {
-        if (!chosen) throw new Error(`Seleccione: ${choose.label}.`);
-        qs.set(choose.name, chosen);
+        if (!chosen && !choose.options.some((o) => o.value === "")) throw new Error(`Seleccione: ${choose.label}.`);
+        if (chosen) qs.set(choose.name, chosen);
       }
       if (signatures) qs.set("firmas", "1");
       if (receipt && withReceipt) qs.set("recibi", "1");

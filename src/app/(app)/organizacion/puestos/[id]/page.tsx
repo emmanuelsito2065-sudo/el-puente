@@ -7,6 +7,7 @@ import { db } from "@/server/db";
 import { Section, DetailList, StatusBadge, EmptyState } from "@/components/shared/page";
 import { FormDialog, ConfirmAction } from "@/components/shared/dialogs";
 import { HistoryPanel } from "@/components/shared/history";
+import { PdfButton } from "@/components/shared/pdf-button";
 import { savePositionAction, saveResponsibilityAction, deleteResponsibilityAction, archivePositionAction } from "@/app/actions/structure";
 import { branchOptions, branchNameMap, branchLabel, departmentOptions, positionOptions } from "@/server/services/lookups";
 import { options, label } from "@/lib/labels";
@@ -27,19 +28,22 @@ export default async function PositionDetail({ params }: { params: Promise<{ id:
   ]);
   const canEdit = can(ctx, "structure:edit", p.branchId) && !p.archivedAt;
   const respFields = [
-    { name: "description", label: "Responsabilidad / actividad", type: "textarea" as const, required: true, rows: 2 },
-    { name: "frequency", label: "Frecuencia", type: "select" as const, options: options("Frequency"), required: true },
-    { name: "evidence", label: "Evidencia esperada" },
+    { name: "description", label: "Responsabilidad", type: "textarea" as const, required: true, rows: 2, placeholder: "P. ej. Cuadrar la caja al cierre del turno.", info: "Escríbala como una acción concreta que se pueda revisar." },
+    { name: "frequency", label: "Cada cuándo", type: "select" as const, options: options("Frequency"), required: true, info: "Con qué frecuencia se hace: diario, semanal, mensual…" },
+    { name: "evidence", label: "Cómo se comprueba (opcional)", placeholder: "P. ej. Corte de caja firmado", info: "Lo que demuestra que se hizo: un formato, una foto, un reporte." },
   ];
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <Link href="/organizacion/puestos" className="text-sm text-muted hover:text-ink">← Puestos</Link>
+          <Link href="/organizacion/puestos" className="text-sm text-muted hover:text-ink">← Descripción de puestos</Link>
           <h2 className="mt-1 text-lg font-semibold">{p.title}</h2>
           <p className="text-sm text-muted">{p.department?.name ?? "Sin departamento"} · {branchLabel(bmap, p.branchId)}{p.archivedAt ? " · Archivado" : ""}</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <PdfButton doc="descripcion-puesto" params={{ puesto: p.id }} label="PDF del puesto" title="Descripción del puesto en PDF" receipt receiptLabel="Incluir «Recibí» para que el colaborador firme"
+            choose={{ name: "colaborador", label: "Colaborador", options: [...p.employees.map((e) => ({ value: e.id, label: fullName(e) })), { value: "", label: "Sin colaborador (formato en blanco)" }], help: "El PDF lleva el nombre del colaborador, su jefe directo y la fecha. Elija «Sin colaborador» para un formato general del puesto." }}
+            description="Incluye objetivo, jefe directo, responsabilidades por frecuencia, perfil y habilidades. Para entregarlo al colaborador y guardar su firma." />
           {canEdit && <FormDialog wide title="Editar puesto" triggerLabel="Editar" triggerIcon="edit" triggerVariant="secondary" action={savePositionAction} hidden={{ id: p.id }} fields={positionFields(bopts, dopts, popts.filter((o) => o.value !== p.id))}
             defaultValues={formValues(p, positionFields(bopts, dopts, popts), { branchId: p.branchId ?? "CORPORATE" })} />}
           {can(ctx, p.archivedAt ? "structure:restore" : "structure:archive", p.branchId) && (
@@ -49,19 +53,19 @@ export default async function PositionDetail({ params }: { params: Promise<{ id:
       </div>
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
-          <Section title="Descripción del puesto">
+          <Section title="Descripción del puesto" info="Esto es lo que se entrega al colaborador. El jefe directo sale del organigrama; para cambiarlo use «Editar» o el organigrama.">
             <DetailList items={[
-              { label: "Superior inmediato", value: p.reportsTo ? <Link className="text-brand hover:underline" href={`/organizacion/puestos/${p.reportsTo.id}`}>{p.reportsTo.title}</Link> : "Nivel superior" },
-              { label: "Subordinados", value: p.subordinates.map((s) => s.title).join(", ") || "Ninguno" },
-              { label: "Plazas autorizadas", value: `${p.employees.length} ocupadas de ${p.headcount}` },
-              { label: "Objetivo", value: <span className="prose-content">{p.objective}</span>, full: true },
-              { label: "Funciones", value: <span className="prose-content">{p.functions}</span>, full: true },
-              { label: "Requisitos", value: <span className="prose-content">{p.requirements}</span>, full: true },
-              { label: "Indicadores", value: <span className="prose-content">{p.indicators}</span>, full: true },
-              { label: "Autoridad", value: <span className="prose-content">{p.authority}</span>, full: true },
+              { label: "Jefe directo", value: p.reportsTo ? <Link className="text-brand hover:underline" href={`/organizacion/puestos/${p.reportsTo.id}`}>{p.reportsTo.title}</Link> : "Nivel superior" },
+              { label: "Puestos a su cargo", value: p.subordinates.map((s) => s.title).join(", ") || "Ninguno" },
+              { label: "Plazas", value: `${p.employees.length} ocupadas de ${p.headcount}` },
+              { label: "Objetivo del puesto", value: p.objective ? <span className="prose-content">{p.objective}</span> : <span className="text-muted">Pendiente — use «Editar» para escribirlo.</span>, full: true },
+              { label: "Perfil y habilidades", value: p.requirements ? <span className="prose-content">{p.requirements}</span> : <span className="text-muted">Pendiente.</span>, full: true },
+              ...(p.functions ? [{ label: "Funciones generales", value: <span className="prose-content">{p.functions}</span>, full: true }] : []),
+              ...(p.indicators ? [{ label: "Cómo se mide", value: <span className="prose-content">{p.indicators}</span>, full: true }] : []),
+              ...(p.authority ? [{ label: "Qué puede decidir", value: <span className="prose-content">{p.authority}</span>, full: true }] : []),
             ]} />
           </Section>
-          <Section title="Responsabilidades y actividades" description="Qué debe hacer el puesto y con qué frecuencia." flush
+          <Section title="Responsabilidades" info="Se escriben una sola vez aquí. Aparecen en «Mis responsabilidades» del colaborador, en su PDF, en la lista de lo que debe aprender (Capacitación) y en los criterios de su evaluación (Desempeño)." description="Qué debe hacer quien ocupa el puesto y cada cuándo." flush
             actions={canEdit ? <FormDialog title="Nueva responsabilidad" triggerLabel="Agregar" triggerSize="sm" columns={1} action={saveResponsibilityAction} hidden={{ positionId: p.id }} defaultValues={{ frequency: "DAILY" }} fields={respFields} /> : null}>
             {p.responsibilities.length === 0 ? <EmptyState title="Sin responsabilidades registradas" description="Documente las actividades diarias, semanales y mensuales del puesto." /> : (
               <ul className="divide-y divide-border">

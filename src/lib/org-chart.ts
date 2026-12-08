@@ -14,8 +14,8 @@ export function shortName(firstName: string, lastName: string) {
   return last ? `${first} ${last}.` : first;
 }
 
-/** Colores por nivel (paleta El Puente: rojo, negro/gris oscuro, rojo suave, gris). */
-export const LEVEL_COLORS = ["#C62828", "#1F2937", "#E57373", "#6B7280", "#9CA3AF"] as const;
+/** Colores por nivel (paleta El Puente; todos con texto blanco legible). */
+export const LEVEL_COLORS = ["#C62828", "#1F2937", "#8E1B1B", "#4B5563", "#6B7280"] as const;
 export function levelColor(depth: number) {
   return LEVEL_COLORS[Math.min(depth, LEVEL_COLORS.length - 1)]!;
 }

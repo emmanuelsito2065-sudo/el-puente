@@ -9,7 +9,7 @@ import { savePositionAction } from "@/app/actions/structure";
 import { branchOptions, branchNameMap, branchLabel, departmentOptions, positionOptions, defaultBranchValue } from "@/server/services/lookups";
 import { positionFields } from "./fields";
 
-export const metadata = { title: "Puestos" };
+export const metadata = { title: "Descripción de puestos" };
 
 export default async function PositionsPage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const ctx = await requirePage("structure:view");
@@ -29,7 +29,7 @@ export default async function PositionsPage({ searchParams }: { searchParams: Pr
   return (
     <Card>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
-        <p className="text-sm text-muted">Cada puesto define objetivo, superior inmediato, funciones, requisitos, indicadores y autoridad.</p>
+        <p className="text-sm text-muted">Abra un puesto para ver o escribir su objetivo, perfil y responsabilidades, y descargar el PDF para el colaborador.</p>
         {can(ctx, "structure:create") && (
           <FormDialog wide title="Nuevo puesto" triggerLabel="Nuevo puesto" action={savePositionAction} fields={positionFields(bopts, dopts, popts)} defaultValues={{ branchId: defaultBranchValue(ctx, "structure:create"), headcount: "1" }} redirectTo="/organizacion/puestos/" redirectWithId />
         )}
@@ -42,10 +42,11 @@ export default async function PositionsPage({ searchParams }: { searchParams: Pr
         columns={[
           { key: "t", header: "Puesto", cell: (x) => x.title },
           { key: "d", header: "Departamento", cell: (x) => x.department?.name ?? "—" },
-          { key: "r", header: "Reporta a", cell: (x) => x.reportsTo?.title ?? "—" },
-          { key: "s", header: "Ámbito", cell: (x) => branchLabel(bmap, x.branchId) },
-          { key: "o", header: "Ocupación", align: "right", cell: (x) => `${x._count.employees} / ${x.headcount}` },
+          { key: "r", header: "Jefe directo", cell: (x) => x.reportsTo?.title ?? "—" },
+          { key: "s", header: "Sucursal", cell: (x) => branchLabel(bmap, x.branchId) },
+          { key: "o", header: "Ocupadas / plazas", align: "right", cell: (x) => `${x._count.employees} / ${x.headcount}` },
           { key: "resp", header: "Responsabilidades", align: "right", cell: (x) => x._count.responsibilities },
+          { key: "ok", header: "Descripción", cell: (x) => (x.objective && x.requirements && x._count.responsibilities ? "Completa" : "Pendiente") },
         ]}
       />
     </Card>
