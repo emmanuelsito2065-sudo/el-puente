@@ -1,0 +1,34 @@
+# Sección 2 — Personas: cambios acordados con el propietario
+
+Estado: **en revisión. NO implementar todavía.** El propietario pidió revisar toda la sección Personas
+y ejecutar todos los cambios juntos al final, con su aprobación explícita.
+
+Regla permanente: las sucursales nunca mezclan información (pantallas, organigramas, PDF, fotos).
+
+## 2.1 Organización (acordado el 08/12/2026)
+
+- **O1. Organigramas:** uno **general** de toda la empresa (dueños, director, gerentes…) y **uno por cada sucursal**
+  (empieza con su gerente). Se elige con el selector de sucursal. Todos editables y descargables.
+- **O2. Diseño clásico** (referencia: imagen de organigrama con cuadros y "cejas"): cuadros de arriba hacia abajo
+  unidos con líneas; cada cuadro con
+  - ceja de color: foto (si tiene) o círculo con iniciales, y **siempre "Nombre + inicial del apellido"** (p. ej. "Mario R.");
+  - parte blanca: puesto y departamento.
+  Un color por nivel (nivel 1 arriba; nivel 2 en fila; nivel 3 en columna bajo su jefe), colores de El Puente.
+  Puestos sin persona: "Puesto vacante". Estilo similar a la referencia, no copia.
+- **O3. Edición desde el organigrama:** en cada cuadro "+ Agregar debajo" (nombre del puesto, departamento,
+  colaborador elegido de Recursos humanos o vacante), "Editar", "Cambiar de jefe", "Quitar" (archiva, no borra).
+- **O4. Descripción del puesto:** pestaña "Descripción de puestos"; cada puesto creado aparece ahí con
+  objetivo del puesto, jefe directo (automático, quien le asigna responsabilidades), responsabilidades
+  (una por renglón) y perfil/habilidades (breve descripción). **Sin horario.** Servirá después para Reclutamiento.
+- **O5. PDF:** organigrama horizontal con logo, sucursal y fecha. Descripción de puesto **eligiendo al colaborador**
+  (nombre, puesto, jefe, descripción), con firmas opcionales "Elaboró / Autorizó" y "Recibí (colaborador)" opcional.
+- **O6. Sencillo:** solo 2 pestañas (Organigrama, Descripción de puestos). Departamentos y Versiones históricas
+  dentro de un botón "Más opciones" (opción A). No se pierde ninguna información existente.
+- Nombre de la persona: se toma de los empleados de Recursos humanos (no se escribe dos veces).
+- Fotos: foto real de la persona (se sube en su expediente).
+
+## 2.2 Recursos humanos — pendiente de revisión
+## 2.3 Reclutamiento — pendiente de revisión
+## 2.4 Horarios — pendiente de revisión
+## 2.5 Responsabilidades — pendiente de revisión
+## 2.6 Desempeño y bonos — pendiente de revisión
