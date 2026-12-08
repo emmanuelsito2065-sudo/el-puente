@@ -14,7 +14,7 @@ export const procedureStepsSchema = z.array(z.object({ instruction: z.string().t
 
 export const procedureSchema = z.object({
   id: z.string().optional(), code: z.string().trim().toUpperCase().regex(/^[A-Z0-9._-]{2,30}$/, "Clave de 2 a 30 caracteres."), title: reqStr("El nombre", 200),
-  kind: z.enum(["PROCEDURE", "PROTOCOL", "INSTRUCTION", "STANDARD", "CHECKLIST"]), objective: reqStr("El objetivo", 3000), scope: optStr(3000), resources: optStr(3000),
+  kind: z.enum(["PROCEDURE", "PROTOCOL", "INSTRUCTION", "STANDARD", "CHECKLIST"]), objective: reqStr("El objetivo", 3000), scope: optStr(3000), resources: optStr(3000), expectedResult: optStr(3000), commonMistakes: optStr(3000),
   evidence: optStr(2000), frequency: z.enum(["DAILY", "WEEKLY", "BIWEEKLY", "MONTHLY", "QUARTERLY", "YEARLY", "OCCASIONAL"]), branchId: scope, departmentId: optId, positionId: optId,
   ownerUserId: optId, approverUserId: optId, stepsText: z.string().trim().min(1, "Describa al menos un paso (uno por línea).").max(30000), changeNote: optStr(1000),
 });

@@ -10,6 +10,7 @@ import { type AuthContext, assertWriteScope, authorize } from "@/server/authz";
 import { AppError, ForbiddenError, NotFoundError } from "@/server/errors";
 import { notify } from "@/server/services/notifications";
 import { parseBranchField } from "@/server/services/lookups";
+import { uploadDocument } from "@/server/services/documents";
 import { parseDateOnly } from "@/lib/dates";
 import type { campaignSchema, commercialDateSchema, procedureSchema, procedureOverrideSchema, procedureStatusSchema } from "./schemas";
 
@@ -64,8 +65,8 @@ export function stepsToText(steps: unknown) {
     .join("\n");
 }
 
-function snapshot(p: { title: string; kind: string; objective: string; scope: string | null; resources: string | null; evidence: string | null; frequency: string; steps: Prisma.JsonValue; departmentId: string | null; positionId: string | null }) {
-  return { title: p.title, kind: p.kind, objective: p.objective, scope: p.scope, resources: p.resources, evidence: p.evidence, frequency: p.frequency, steps: p.steps, departmentId: p.departmentId, positionId: p.positionId };
+function snapshot(p: { title: string; kind: string; objective: string; scope: string | null; resources: string | null; evidence: string | null; expectedResult: string | null; commonMistakes: string | null; frequency: string; steps: Prisma.JsonValue; departmentId: string | null; positionId: string | null }) {
+  return { title: p.title, kind: p.kind, objective: p.objective, scope: p.scope, resources: p.resources, evidence: p.evidence, expectedResult: p.expectedResult, commonMistakes: p.commonMistakes, frequency: p.frequency, steps: p.steps, departmentId: p.departmentId, positionId: p.positionId };
 }
 
 export async function saveProcedure(ctx: AuthContext, input: z.infer<typeof procedureSchema>) {
@@ -73,7 +74,7 @@ export async function saveProcedure(ctx: AuthContext, input: z.infer<typeof proc
   const steps = parseSteps(input.stepsText);
   if (!steps.length) throw new AppError("Describa al menos un paso.");
   const data = {
-    code: input.code, title: input.title, kind: input.kind, objective: input.objective, scope: input.scope, resources: input.resources, evidence: input.evidence, frequency: input.frequency,
+    code: input.code, title: input.title, kind: input.kind, objective: input.objective, scope: input.scope, resources: input.resources, evidence: input.evidence, expectedResult: input.expectedResult, commonMistakes: input.commonMistakes, frequency: input.frequency,
     departmentId: input.departmentId, positionId: input.positionId, ownerUserId: input.ownerUserId ?? ctx.user.id, approverUserId: input.approverUserId, steps: steps as unknown as Prisma.InputJsonValue,
   };
   if (!input.id) {
@@ -110,7 +111,7 @@ export async function createOverride(ctx: AuthContext, input: z.infer<typeof pro
     const p = await tx.procedure.create({
       data: {
         organizationId: ctx.orgId, branchId: input.branchId, baseProcedureId: base.id, code: base.code, title: base.title, kind: base.kind, objective: base.objective, scope: base.scope,
-        resources: base.resources, evidence: base.evidence, frequency: base.frequency, steps: base.steps as Prisma.InputJsonValue, departmentId: base.departmentId, positionId: base.positionId,
+        resources: base.resources, evidence: base.evidence, expectedResult: base.expectedResult, commonMistakes: base.commonMistakes, frequency: base.frequency, steps: base.steps as Prisma.InputJsonValue, departmentId: base.departmentId, positionId: base.positionId,
         ownerUserId: ctx.user.id, approverUserId: base.approverUserId, overrideReason: input.reason, createdById: ctx.user.id,
       },
     });
@@ -140,5 +141,21 @@ export async function setProcedureStatus(ctx: AuthContext, input: z.infer<typeof
       const overrides = await tx.procedure.findMany({ where: { baseProcedureId: p.id }, select: { ownerUserId: true, id: true } });
       await notify(ctx.orgId, overrides.map((o) => o.ownerUserId), { type: "PROCEDURE_BASE_CHANGED", title: `El procedimiento corporativo ${p.code} se actualizó (v${p.currentVersion}). Su excepción se conserva; revísela.`, link: `/procedimientos/${p.id}` }, tx);
     }
+  });
+}
+
+/** Foto de un paso del procedimiento (paso a paso con imágenes). */
+export async function attachStepImage(ctx: AuthContext, procedureId: string, order: number, file: File) {
+  const p = await db.procedure.findFirst({ where: { id: procedureId, organizationId: ctx.orgId } });
+  if (!p) throw new NotFoundError();
+  assertWriteScope(ctx, "procedures:edit", p.branchId);
+  const steps = Array.isArray(p.steps) ? p.steps : [];
+  if (!Number.isInteger(order) || order < 1 || order > steps.length) throw new AppError("Paso inválido.");
+  await db.$transaction(async (tx) => {
+    await uploadDocument(ctx, ctx.orgId, {
+      file, title: `${p.code} — foto del paso ${order}`, branchId: p.branchId, visibility: "INTERNAL", ownerModule: "procedures",
+      links: [{ entityType: "Procedure", entityId: p.id, role: `STEP_${order}` }], allowedExt: ["png", "jpg", "jpeg", "webp"], writePermission: "procedures:edit",
+    }, tx);
+    await audit(ctx, { action: "UPDATE", entityType: "Procedure", entityId: p.id, branchId: p.branchId, context: `Foto agregada al paso ${order}` }, tx);
   });
 }

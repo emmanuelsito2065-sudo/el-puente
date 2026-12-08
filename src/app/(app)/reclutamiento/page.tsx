@@ -30,7 +30,7 @@ export default async function VacanciesPage({ searchParams }: { searchParams: Pr
         {can(ctx, "recruitment:create") && (
           <FormDialog wide title="Nueva vacante" triggerLabel="Nueva vacante" action={saveVacancyAction} redirectTo="/reclutamiento/vacantes/" redirectWithId
             defaultValues={{ branchId: defaultBranchValue(ctx, "recruitment:create", false), employmentType: "FULL_TIME", openings: "1" }}
-            fields={vacancyFields({ branches: bopts, departments: dopts, positions: popts, users: uopts, questionnaires: qs.map((q) => ({ value: q.id, label: q.name })) })} />
+            fields={vacancyFields({ branches: bopts, departments: dopts, users: uopts })} />
         )}
       </div>
       <ListFilters filters={[{ name: "q", label: "Buscar vacante", type: "search" }, { name: "estado", label: "Estado", type: "select", options: options("VacancyStatus") }]} />

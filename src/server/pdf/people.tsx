@@ -6,7 +6,7 @@ import "server-only";
 import * as React from "react";
 import { View, Text, Image, StyleSheet } from "@react-pdf/renderer";
 import { levelColor } from "@/lib/org-chart";
-import type { OrgChartData, OrgChartPdfNode, PositionDescriptionData, ResponsibilitiesData, ScheduleCell, ScheduleGeneralData, ScheduleIndividualData, TrainingData } from "@/modules/reports/types";
+import type { JobPosterData, OrgChartData, OrgChartPdfNode, PositionDescriptionData, ResponsibilitiesData, ScheduleCell, ScheduleGeneralData, ScheduleIndividualData, TrainingData } from "@/modules/reports/types";
 
 const INK = "#1F2937";
 const MUTED = "#4B5563";
@@ -346,6 +346,32 @@ export function TrainingBody({ d, c }: { d: TrainingData; c: Ctx }) {
           <Lines text={d.plan.finalNotes} />
         </View>
       ) : null}
+    </View>
+  );
+}
+
+// ------------------------------------------------------------------ Cartel de vacante
+
+export function JobPosterBody({ d, c }: { d: JobPosterData; c: Ctx }) {
+  return (
+    <View>
+      <View style={{ backgroundColor: c.color, padding: 18, alignItems: "center", marginBottom: 14 }}>
+        <Text style={{ ...s.bold, color: "#FFFFFF", fontSize: 30 }}>¡ESTAMOS CONTRATANDO!</Text>
+        <Text style={{ ...s.bold, color: "#FFFFFF", fontSize: 22, marginTop: 6, textAlign: "center" }}>{d.title}</Text>
+        <Text style={{ color: "#FFFFFF", fontSize: 12, marginTop: 4 }}>{d.branch}</Text>
+      </View>
+      <View style={{ flexDirection: "row", marginBottom: 10 }}>
+        {d.schedule ? <View style={{ flex: 1, borderWidth: 1, borderColor: INK, padding: 8, marginRight: d.salary ? 8 : 0 }}><Text style={s.label}>Horario</Text><Text style={{ fontSize: 13, ...s.bold }}>{d.schedule}</Text></View> : null}
+        {d.salary ? <View style={{ flex: 1, borderWidth: 1, borderColor: INK, padding: 8 }}><Text style={s.label}>Sueldo</Text><Text style={{ fontSize: 13, ...s.bold }}>{d.salary}</Text></View> : null}
+      </View>
+      {d.description ? <View style={{ marginBottom: 8 }}><Text style={{ ...s.bold, fontSize: 14, color: c.color, marginBottom: 3 }}>¿Qué harás?</Text><Text style={{ fontSize: 12, lineHeight: 1.4 }}>{d.description}</Text></View> : null}
+      {d.requirements ? <View style={{ marginBottom: 8 }}><Text style={{ ...s.bold, fontSize: 14, color: c.color, marginBottom: 3 }}>Requisitos</Text><Text style={{ fontSize: 12, lineHeight: 1.4 }}>{d.requirements}</Text></View> : null}
+      {d.offer ? <View style={{ marginBottom: 8 }}><Text style={{ ...s.bold, fontSize: 14, color: c.color, marginBottom: 3 }}>Te ofrecemos</Text><Text style={{ fontSize: 12, lineHeight: 1.4 }}>{d.offer}</Text></View> : null}
+      <View style={{ borderWidth: 2, borderColor: c.color, padding: 12, marginTop: 10, alignItems: "center" }} wrap={false}>
+        <Text style={{ ...s.bold, fontSize: 14 }}>{d.url ? "Envía tu solicitud en:" : "Pide informes en la caja de la tienda"}</Text>
+        {d.url ? <Text style={{ fontSize: 11, marginTop: 4, color: c.color }}>{d.url}</Text> : null}
+        <Text style={{ ...s.small, marginTop: 6 }}>O pregunta por la persona encargada en esta sucursal.</Text>
+      </View>
     </View>
   );
 }

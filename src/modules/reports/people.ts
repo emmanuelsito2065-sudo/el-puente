@@ -13,7 +13,8 @@ import { formatDate } from "@/lib/dates";
 import { fullName } from "@/lib/utils";
 import { label } from "@/lib/labels";
 import { baseMeta, recordScope } from "./strategy";
-import type { OrgChartPdfNode, PositionDescriptionData, Report } from "./types";
+import type { JobPosterData, OrgChartPdfNode, PositionDescriptionData, Report } from "./types";
+import { formatMXN } from "@/lib/money";
 
 export const FREQ_ORDER = ["DAILY", "WEEKLY", "BIWEEKLY", "MONTHLY", "QUARTERLY", "YEARLY", "OCCASIONAL"] as const;
 
@@ -97,4 +98,19 @@ export async function positionDescriptionReport(ctx: AuthContext, q: URLSearchPa
       receipt: receipt && emp ? { title: "Recibí (colaborador)", name: fullName(emp), note: "Recibí y entiendo la descripción de mi puesto, mis responsabilidades y a quién reporto." } : undefined,
     }),
   };
+}
+
+// ------------------------------------------------------------------ Cartel de vacante (paso 3)
+
+export async function jobPosterReport(ctx: AuthContext, id: string): Promise<Report> {
+  const v = await db.jobVacancy.findFirst({ where: { id, organizationId: ctx.orgId } });
+  if (!v || !can(ctx, "recruitment:view", v.branchId)) throw new NotFoundError();
+  const bmap = await branchNameMap(ctx.orgId);
+  const data: JobPosterData = {
+    title: v.title, branch: bmap.get(v.branchId) ?? "", schedule: v.schedule,
+    salary: v.showSalary && v.salaryMin ? `${formatMXN(v.salaryMin)}${v.salaryMax ? ` (hasta ${formatMXN(v.salaryMax)})` : ""}` : null,
+    description: v.description, requirements: v.requirements, offer: v.responsibilities,
+    url: v.status === "PUBLISHED" ? `${process.env.APP_URL ?? ""}/empleo/${v.publicSlug}` : null,
+  };
+  return { kind: "job-poster", data, meta: await baseMeta(ctx, "Estamos contratando", v.branchId, data.branch, { subtitle: v.title }) };
 }

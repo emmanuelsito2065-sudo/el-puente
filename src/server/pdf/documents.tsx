@@ -11,7 +11,7 @@ import type {
   IdentityData, ObjectiveData, ObjectiveRow, OverviewData, PestelData, PlanRow, Report, ReportMeta, RiskRow, StrategicPlanData, SwotData,
 } from "@/modules/reports/types";
 import type { PdfBrand } from "./brand";
-import { OrgChartBody, PositionDescriptionBody, ResponsibilitiesBody, ScheduleGeneralBody, ScheduleIndividualBody, TrainingBody } from "./people";
+import { JobPosterBody, OrgChartBody, PositionDescriptionBody, ResponsibilitiesBody, ScheduleGeneralBody, ScheduleIndividualBody, TrainingBody } from "./people";
 
 // Sin división de palabras con guiones (el español se lee mejor completo).
 Font.registerHyphenationCallback((word) => [word]);
@@ -627,6 +627,7 @@ export function ReportDocument({ report, brand, signatures }: { report: Report; 
     case "schedule-general": pages = shell(<ScheduleGeneralBody d={report.data} c={c} />); break;
     case "responsibilities": pages = shell(<ResponsibilitiesBody d={report.data} c={c} />); break;
     case "training": pages = shell(<TrainingBody d={report.data} c={c} />); break;
+    case "job-poster": pages = shell(<JobPosterBody d={report.data} c={c} />); break;
     case "strategic-plan": pages = <StrategicPlan meta={meta} brand={brand} d={report.data} c={c} signatures={signatures} />; break;
   }
   return (

@@ -8,7 +8,8 @@ import { FormDialog, ConfirmAction } from "@/components/shared/dialogs";
 import { HistoryPanel } from "@/components/shared/history";
 import { LinkedDocuments } from "@/components/shared/linked-documents";
 import { Badge } from "@/components/ui";
-import { saveProcedureAction, createOverrideAction, setProcedureStatusAction } from "@/app/actions/content";
+import { saveProcedureAction, createOverrideAction, setProcedureStatusAction, attachStepImageAction } from "@/app/actions/content";
+import { FileButton } from "@/components/shared/file-button";
 import { stepsToText } from "@/modules/content/service";
 import { branchOptions, branchNameMap, branchLabel, userOptions, userNameMap, departmentOptions, positionOptions } from "@/server/services/lookups";
 import { formatDateTime } from "@/lib/dates";
@@ -33,6 +34,9 @@ export default async function ProcedureDetail({ params, searchParams }: { params
   const snap = (shown?.snapshot ?? null) as { title: string; objective: string; steps: Step[] } | null;
   const steps = (snap ? snap.steps : (p.steps as Step[])) ?? [];
   const lastVersion = p.versions[0];
+  const stepPhotos = await db.documentLink.findMany({ where: { entityType: "Procedure", entityId: p.id, role: { startsWith: "STEP_" }, document: { archivedAt: null } }, include: { document: { select: { currentVersionId: true, title: true } } }, orderBy: { createdAt: "asc" } });
+  const photosFor = (order: number) => stepPhotos.filter((l) => l.role === `STEP_${order}` && l.document.currentVersionId);
+  const canPhoto = can(ctx, "procedures:edit", p.branchId) && p.status !== "ARCHIVED" && !shown;
   const availableOverride = overrideBranches.filter((b) => !p.overrides.some((o) => o.branchId === b.value));
   return (
     <div className="space-y-6">
@@ -41,7 +45,7 @@ export default async function ProcedureDetail({ params, searchParams }: { params
           <StatusBadge group="ProcedureStatus" value={p.status} />
           {p.baseProcedureId && <Badge tone="warning">Excepción de sucursal</Badge>}
           {canManage && p.status !== "ARCHIVED" && <FormDialog wide title="Editar (crea nueva versión)" triggerLabel="Editar" triggerIcon="edit" triggerVariant="secondary" action={saveProcedureAction} hidden={{ id: p.id, code: p.code, branchId: p.branchId ?? "CORPORATE" }} fields={fields}
-            defaultValues={{ code: p.code, title: p.title, kind: p.kind, frequency: p.frequency, branchId: p.branchId ?? "CORPORATE", departmentId: p.departmentId ?? "", positionId: p.positionId ?? "", ownerUserId: p.ownerUserId ?? "", approverUserId: p.approverUserId ?? "", objective: p.objective, scope: p.scope ?? "", stepsText: stepsToText(p.steps), resources: p.resources ?? "", evidence: p.evidence ?? "" }} />}
+            defaultValues={{ code: p.code, title: p.title, kind: p.kind, frequency: p.frequency, branchId: p.branchId ?? "CORPORATE", departmentId: p.departmentId ?? "", positionId: p.positionId ?? "", ownerUserId: p.ownerUserId ?? "", approverUserId: p.approverUserId ?? "", objective: p.objective, scope: p.scope ?? "", stepsText: stepsToText(p.steps), resources: p.resources ?? "", evidence: p.evidence ?? "", expectedResult: p.expectedResult ?? "", commonMistakes: p.commonMistakes ?? "" }} />}
           {canManage && p.status === "DRAFT" && <ConfirmAction action={setProcedureStatusAction} payload={{ id: p.id, status: "IN_REVIEW" }} label="Enviar a revisión" title="Enviar a revisión" message="Se notificará al aprobador." />}
           {can(ctx, "procedures:approve", p.branchId) && ["DRAFT", "IN_REVIEW"].includes(p.status) && lastVersion?.createdById !== ctx.user.id && <ConfirmAction action={setProcedureStatusAction} payload={{ id: p.id, status: "APPROVED" }} label="Aprobar" variant="primary" title={`Aprobar versión ${p.currentVersion}`} message={p.branchId === null ? "Al aprobar, las sucursales que heredan este procedimiento verán la nueva versión. Las excepciones autorizadas se conservan." : "La versión quedará vigente para la sucursal."} reason />}
           {p.branchId === null && p.status === "APPROVED" && availableOverride.length > 0 && <FormDialog title="Crear excepción de sucursal" description="La sucursal tendrá su propia versión y dejará de recibir los cambios corporativos de este procedimiento (se le notificarán)." triggerLabel="Excepción de sucursal" triggerIcon="none" triggerVariant="secondary" action={createOverrideAction} hidden={{ baseProcedureId: p.id }} columns={1} redirectTo="/procedimientos/" redirectWithId
@@ -59,12 +63,32 @@ export default async function ProcedureDetail({ params, searchParams }: { params
             { label: "Responsable", value: p.ownerUserId ? umap.get(p.ownerUserId) : null }, { label: "Aprobador", value: p.approverUserId ? umap.get(p.approverUserId) : null },
             { label: "Recursos", value: <span className="prose-content">{p.resources}</span>, full: true }, { label: "Evidencias", value: <span className="prose-content">{p.evidence}</span>, full: true },
           ]} /></Section>
+          {(p.expectedResult || p.commonMistakes) && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              {p.expectedResult && <div className="rounded-lg border border-positive/40 bg-positive-soft p-4"><p className="mb-1 text-sm font-semibold text-positive">✓ Así se ve bien hecho</p><p className="prose-content text-sm">{p.expectedResult}</p></div>}
+              {p.commonMistakes && <div className="rounded-lg border border-negative/40 bg-negative-soft p-4"><p className="mb-1 text-sm font-semibold text-negative">✗ Errores comunes a evitar</p><p className="prose-content text-sm">{p.commonMistakes}</p></div>}
+            </div>
+          )}
           <Section title="Pasos" flush>
             <ol className="divide-y divide-border">
               {steps.map((s) => (
                 <li key={s.order} className="flex gap-3 px-5 py-3">
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-semibold text-brand">{s.order}</span>
-                  <div><p className="text-sm">{s.instruction}</p>{(s.responsible || s.evidence) && <p className="text-xs text-muted">{s.responsible ? `Responsable: ${s.responsible}` : ""}{s.evidence ? ` · Evidencia: ${s.evidence}` : ""}</p>}</div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm">{s.instruction}</p>
+                    {(s.responsible || s.evidence) && <p className="text-xs text-muted">{s.responsible ? `Responsable: ${s.responsible}` : ""}{s.evidence ? ` · Evidencia: ${s.evidence}` : ""}</p>}
+                    {photosFor(s.order).length > 0 && (
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {photosFor(s.order).map((ph) => (
+                          <a key={ph.id} href={`/api/files/${ph.document.currentVersionId}?inline=1`} target="_blank" rel="noreferrer" title={ph.document.title}>
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={`/api/files/${ph.document.currentVersionId}?inline=1`} alt={`Foto del paso ${s.order}`} className="h-28 w-auto rounded-md border border-border object-cover" />
+                          </a>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  {canPhoto && <FileButton action={attachStepImageAction} hidden={{ procedureId: p.id, order: String(s.order) }} label="Foto" accept=".png,.jpg,.jpeg,.webp" />}
                 </li>
               ))}
             </ol>

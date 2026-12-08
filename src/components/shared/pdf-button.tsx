@@ -10,7 +10,7 @@ import { Dialog, DialogTrigger, DialogContent } from "@/components/ui/dialog";
  */
 export function PdfButton({ doc, id, label = "Descargar PDF", title, variant = "secondary", size, params, receipt, receiptLabel = "Incluir «Recibí» del colaborador", choose, signatures: allowSignatures = true, description }: {
   doc: "foda" | "pestel" | "objetivo" | "objetivos" | "planes" | "riesgos" | "avance" | "identidad" | "plan-estrategico"
-    | "organigrama" | "descripcion-puesto" | "horario-individual" | "horario-general" | "responsabilidades" | "capacitacion";
+    | "organigrama" | "descripcion-puesto" | "horario-individual" | "horario-general" | "responsabilidades" | "capacitacion" | "cartel-vacante";
   id?: string; label?: string; title?: string; variant?: "primary" | "secondary" | "ghost"; size?: "sm";
   /** Parámetros fijos adicionales para el servidor. */
   params?: Record<string, string>;

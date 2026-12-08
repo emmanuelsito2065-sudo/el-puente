@@ -60,9 +60,9 @@ describe("crear a partir de una sucursal modelo", () => {
     await saveResponsibility(admin, { positionId: pos.id, description: "Revisar temperaturas", frequency: "DAILY", evidence: "Bitácora" });
     await saveShift(admin, { name: "Vespertino Juárez", branchId: juarezId, startTime: "14:00", endTime: "22:00", breakMinutes: 30, color: "#f47230" });
     await saveChecklistTemplate(admin, { name: "Apertura Juárez", area: "Piso", description: null, branchId: juarezId, frequency: "DAILY", isActive: true, itemsText: "Luces\nRefrigeradores" });
-    const own = await saveProcedure(admin, { code: "JZ-001", title: "Recepción Juárez", kind: "PROCEDURE", objective: "Recibir", scope: null, resources: null, evidence: null, frequency: "DAILY", branchId: juarezId, departmentId: null, positionId: null, ownerUserId: null, approverUserId: null, stepsText: "Paso 1\nPaso 2", changeNote: null });
+    const own = await saveProcedure(admin, { code: "JZ-001", title: "Recepción Juárez", kind: "PROCEDURE", objective: "Recibir", scope: null, resources: null, evidence: null, expectedResult: null, commonMistakes: null, frequency: "DAILY", branchId: juarezId, departmentId: null, positionId: null, ownerUserId: null, approverUserId: null, stepsText: "Paso 1\nPaso 2", changeNote: null });
     const reviewer = await makeUser("CORPORATE_ADMIN", null);
-    const corp = await saveProcedure(admin, { code: "CORP-001", title: "Cierre de caja", kind: "PROCEDURE", objective: "Cerrar", scope: null, resources: null, evidence: null, frequency: "DAILY", branchId: "CORPORATE", departmentId: null, positionId: null, ownerUserId: null, approverUserId: null, stepsText: "Contar", changeNote: null });
+    const corp = await saveProcedure(admin, { code: "CORP-001", title: "Cierre de caja", kind: "PROCEDURE", objective: "Cerrar", scope: null, resources: null, evidence: null, expectedResult: null, commonMistakes: null, frequency: "DAILY", branchId: "CORPORATE", departmentId: null, positionId: null, ownerUserId: null, approverUserId: null, stepsText: "Contar", changeNote: null });
     await setProcedureStatus(reviewer, { id: corp.id, status: "APPROVED" });
     await createOverride(admin, { baseProcedureId: corp.id, branchId: juarezId, reason: "Juárez cierra más tarde por horario extendido" });
 

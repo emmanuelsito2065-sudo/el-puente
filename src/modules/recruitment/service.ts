@@ -7,7 +7,8 @@ import type { z } from "zod";
 import { randomBytes } from "node:crypto";
 import { db } from "@/server/db";
 import { audit } from "@/server/audit";
-import { type AuthContext, assertWriteScope, authorize } from "@/server/authz";
+import { type AuthContext, assertWriteScope, authorize, can } from "@/server/authz";
+import { createTrainingPlanTx, TRAINING_EDIT } from "@/modules/training/service";
 import { AppError, NotFoundError } from "@/server/errors";
 import { enforce } from "@/server/rate-limit";
 import { notify, usersWithPermission } from "@/server/services/notifications";
@@ -27,18 +28,21 @@ export async function saveVacancy(ctx: AuthContext, input: z.infer<typeof vacanc
   if (input.salaryMin && input.salaryMax && dec(input.salaryMax).lt(dec(input.salaryMin))) throw new AppError("El salario máximo debe ser mayor o igual al mínimo.", 400, { salaryMax: ["Menor que el mínimo"] });
   const branch = await db.branch.findFirst({ where: { id: input.branchId, organizationId: ctx.orgId } });
   if (!branch) throw new AppError("Sucursal inválida.");
-  if (input.questionnaireId && !(await db.questionnaire.findFirst({ where: { id: input.questionnaireId, organizationId: ctx.orgId } }))) throw new AppError("Cuestionario inválido.");
+  if (input.departmentId) {
+    const d = await db.department.findFirst({ where: { id: input.departmentId, organizationId: ctx.orgId } });
+    if (!d || (d.branchId && d.branchId !== input.branchId)) throw new AppError("El departamento no pertenece a la sucursal elegida.", 400, { departmentId: ["Elija un departamento de esta sucursal"] });
+  }
+  // Formulario simple (9 campos): descripción, requisitos y perfil se escriben en los pasos 1 y 2 y no se pierden al editar aquí.
   const data = {
-    title: input.title, branchId: input.branchId, departmentId: input.departmentId, positionId: input.positionId, description: input.description,
-    responsibilities: input.responsibilities, requirements: input.requirements, candidateProfile: input.candidateProfile, schedule: input.schedule,
+    title: input.title, branchId: input.branchId, departmentId: input.departmentId, schedule: input.schedule,
     employmentType: input.employmentType, salaryMin: input.salaryMin, salaryMax: input.salaryMax, showSalary: input.showSalary, openings: input.openings,
-    closesAt: input.closesAt ? parseDateOnly(input.closesAt) : null, ownerUserId: input.ownerUserId ?? ctx.user.id, questionnaireId: input.questionnaireId,
+    closesAt: input.closesAt ? parseDateOnly(input.closesAt) : null, ownerUserId: input.ownerUserId ?? ctx.user.id,
   };
   if (!input.id) {
     assertWriteScope(ctx, "recruitment:create", input.branchId);
     const publicSlug = `${slugify(input.title)}-${randomBytes(4).toString("hex")}`;
     return db.$transaction(async (tx) => {
-      const v = await tx.jobVacancy.create({ data: { organizationId: ctx.orgId, ...data, publicSlug, createdById: ctx.user.id } });
+      const v = await tx.jobVacancy.create({ data: { organizationId: ctx.orgId, ...data, description: "", publicSlug, createdById: ctx.user.id } });
       await audit(ctx, { action: "CREATE", entityType: "JobVacancy", entityId: v.id, branchId: v.branchId, after: { title: v.title } }, tx);
       return { id: v.id };
     });
@@ -267,10 +271,21 @@ export async function hireApplicant(ctx: AuthContext, input: z.infer<typeof hire
     // Los documentos de la solicitud se vinculan también al expediente del empleado
     const docs = await tx.documentLink.findMany({ where: { entityType: "Application", entityId: a.id } });
     for (const d of docs) await tx.documentLink.create({ data: { documentId: d.documentId, entityType: "Employee", entityId: emp.id, role: d.role } });
+    // Paso 10: el plan de capacitación se crea solo, con la duración del periodo de prueba (paso 9)
+    // y la lista de lo que debe aprender sacada de las responsabilidades de su puesto.
+    let trainingPlanId: string | null = null;
+    if (can(ctx, TRAINING_EDIT, a.vacancy.branchId)) {
+      const plan = await createTrainingPlanTx(ctx, tx, {
+        employeeId: emp.id, trainerEmployeeId: null, startDate: input.hireDate, applicationId: a.id,
+        duration: a.trialDuration && ["1M", "2M", "3M"].includes(a.trialDuration) ? a.trialDuration : "1M",
+        goal: a.trialNotes ? `Periodo de prueba: ${a.trialNotes}` : null,
+      });
+      trainingPlanId = plan.id;
+    }
     const hired = await tx.application.count({ where: { vacancyId: a.vacancyId, status: "HIRED" } });
     if (hired >= a.vacancy.openings) await tx.jobVacancy.update({ where: { id: a.vacancyId }, data: { status: "FILLED" } });
     await audit(ctx, { action: "HIRE", entityType: "Application", entityId: a.id, branchId: a.vacancy.branchId, after: { employeeId: emp.id } }, tx);
-    return { employeeId: emp.id };
+    return { employeeId: emp.id, trainingPlanId };
   });
 }
 

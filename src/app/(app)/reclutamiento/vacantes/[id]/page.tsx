@@ -25,7 +25,7 @@ export default async function VacancyDetail({ params }: { params: Promise<{ id: 
     db.questionnaire.findMany({ where: { organizationId: ctx.orgId, isActive: true } }),
   ]);
   const canEdit = can(ctx, "recruitment:edit", v.branchId);
-  const fields = vacancyFields({ branches: bopts, departments: dopts, positions: popts, users: uopts, questionnaires: qs.map((q) => ({ value: q.id, label: q.name })) });
+  const fields = vacancyFields({ branches: bopts, departments: dopts, users: uopts });
   const publicUrl = `${process.env.APP_URL ?? ""}/empleo/${v.publicSlug}`;
   const pipeline = ["RECEIVED", "IN_REVIEW", "SHORTLISTED", "QUESTIONNAIRE_PENDING", "INTERVIEW_SCHEDULED", "IN_EVALUATION", "SELECTED", "HIRED", "REJECTED"];
   return (

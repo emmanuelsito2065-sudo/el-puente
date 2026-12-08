@@ -7,11 +7,7 @@ export const vacancySchema = z.object({
   title: reqStr("El nombre del puesto", 150),
   branchId: reqId("Seleccione la sucursal."),
   departmentId: optId,
-  positionId: optId,
-  description: z.string().trim().min(10, "Describa la vacante (mínimo 10 caracteres).").max(10000),
-  responsibilities: optStr(10000),
-  requirements: optStr(10000),
-  candidateProfile: optStr(5000),
+  // Descripción, requisitos y perfil se escriben en los pasos 1 y 2 de «Reclutamiento 10 pasos» (RC5).
   schedule: optStr(500),
   employmentType: z.enum(EMPLOYMENT_TYPES),
   salaryMin: optMoney,
@@ -20,7 +16,6 @@ export const vacancySchema = z.object({
   openings: intStr(1, 100),
   closesAt: optDate,
   ownerUserId: optId,
-  questionnaireId: optId,
 });
 
 export const vacancyStatusSchema = z.object({ id: z.string().min(1), status: z.enum(["DRAFT", "PUBLISHED", "PAUSED", "CLOSED", "CANCELLED"]), reason: z.string().optional() });
@@ -113,3 +108,43 @@ export const publicQuestionnaireSchema = z.object({
 
 export const sendQuestionnaireSchema = z.object({ id: z.string().min(1) });
 export const optDT = optDateTime;
+
+// ------------------------------------------------------------------ Reclutamiento 10 pasos (RC6)
+
+const checks = z.union([z.array(z.string()), z.string(), z.boolean()]).optional().nullable()
+  .transform((v) => (Array.isArray(v) ? v : typeof v === "string" && v ? [v] : []));
+
+export const DISC_STYLES = ["D", "I", "S", "C"] as const;
+export const PUBLISH_CHANNELS = ["FACEBOOK", "SIGN", "WHATSAPP", "LINK", "REFERRAL", "OTHER"] as const;
+
+const stepBase = { vacancyId: z.string().min(1), completed: boolish };
+export const step1Schema = z.object({ ...stepBase, positionId: optId, functions: reqStr("Qué hará la persona", 5000), requirements: reqStr("Los requisitos", 5000), offer: optStr(3000) });
+export const step2Schema = z.object({
+  ...stepBase, education: optStr(500), skills: optStr(3000), experience: optStr(2000), attitudes: optStr(2000),
+  disc: z.enum(DISC_STYLES).optional().nullable().or(z.literal("").transform(() => null)),
+});
+export const step3Schema = z.object({ ...stepBase, channels: checks.pipe(z.array(z.enum(PUBLISH_CHANNELS))), postText: optStr(3000), publishedOn: optDate, notes: optStr(2000) });
+export const step10Schema = z.object({ ...stepBase, notes: optStr(2000) });
+
+export const screeningDecisionSchema = z.object({ id: z.string().min(1), passed: z.enum(["yes", "no"]), screeningNotes: optStr(5000) });
+export const formResultSchema = z.object({ id: z.string().min(1), formQuestionnaireId: optId, formResult: z.enum(["PASS", "FAIL"]), formNotes: optStr(5000) });
+export const thankSchema = z.object({ id: z.string().min(1), note: optStr(2000) });
+export const TRIAL_DURATIONS = ["1M", "2M", "3M", "PROJECT", "OTHER"] as const;
+export const TRIAL_MODES = ["NORMAL", "PROJECT", "SERVICES"] as const;
+export const trialSchema = z.object({
+  id: z.string().min(1), trialDuration: z.enum(TRIAL_DURATIONS), trialMode: z.enum(TRIAL_MODES),
+  trialContract: z.enum(["yes", "no"]), trialNotes: optStr(3000),
+});
+export const APPLICATION_SOURCES = ["PUBLIC", "FACEBOOK", "SIGN", "WHATSAPP", "REFERRAL", "WALK_IN", "OTHER"] as const;
+export const manualApplicationSchema = z.object({
+  vacancyId: z.string().min(1, "Elija la vacante."),
+  firstName: reqStr("El nombre", 80),
+  lastName: reqStr("Los apellidos", 120),
+  phone: z.string().trim().regex(/^[+\d][\d\s()-]{6,20}$/, "Teléfono inválido."),
+  email: emailOpt,
+  source: z.enum(APPLICATION_SOURCES),
+  experience: optStr(5000),
+  availability: optStr(1000),
+  consent: z.union([z.boolean(), z.string()]).transform((v) => v === true || v === "true" || v === "on")
+    .refine((v) => v, "Confirme que el candidato conoce y acepta el aviso de privacidad."),
+});

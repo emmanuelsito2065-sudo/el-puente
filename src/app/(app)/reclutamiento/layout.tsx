@@ -6,13 +6,18 @@ export default async function RecruitmentLayout({ children }: { children: React.
   await requirePage("recruitment:view");
   return (
     <div className="space-y-6">
-      <PageHeader title="Reclutamiento y selección" description="Desde la definición de la vacante hasta la contratación e incorporación. Las decisiones las toman personas; los puntajes son apoyo." />
-      <SubNav exact={["/reclutamiento"]} items={[
-        { href: "/reclutamiento", label: "Vacantes" },
-        { href: "/reclutamiento/solicitudes", label: "Solicitudes" },
-        { href: "/reclutamiento/cuestionarios", label: "Cuestionarios" },
-        { href: "/reclutamiento/aviso", label: "Aviso de privacidad" },
-      ]} />
+      <PageHeader title="Reclutamiento y capacitación" description="Cree la vacante, siga los 10 pasos para encontrar a la persona correcta y, al contratarla, capacítela con su plan. Las decisiones siempre las toma usted." />
+      <SubNav exact={["/reclutamiento"]}
+        items={[
+          { href: "/reclutamiento", label: "Vacantes" },
+          { href: "/reclutamiento/pasos", label: "Reclutamiento 10 pasos" },
+          { href: "/reclutamiento/solicitudes", label: "Solicitudes" },
+          { href: "/reclutamiento/capacitacion", label: "Capacitación" },
+        ]}
+        more={[
+          { href: "/reclutamiento/cuestionarios", label: "Cuestionarios", help: "Preguntas por puesto y enlace de Google Forms (paso 5)." },
+          { href: "/reclutamiento/aviso", label: "Aviso de privacidad", help: "Obligatorio antes de publicar vacantes." },
+        ]} />
       {children}
     </div>
   );

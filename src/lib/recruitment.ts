@@ -97,3 +97,60 @@ export function scoreByCriterion(questions: (ScoringQuestion & { criterion: stri
   }
   return [...map.entries()].map(([criterion, v]) => ({ criterion, got: v.got, max: v.max, pct: v.max.isZero() ? null : v.got.div(v.max).times(100).toDecimalPlaces(1) }));
 }
+
+// ------------------------------------------------------------------ Método «Reclutamiento 10 pasos» (RC6)
+
+export const RECRUITMENT_STEPS = [
+  { n: 1, title: "Descripción del puesto", short: "Descripción", scope: "vacancy" },
+  { n: 2, title: "Perfil ideal", short: "Perfil", scope: "vacancy" },
+  { n: 3, title: "Publicar la vacante", short: "Publicar", scope: "vacancy" },
+  { n: 4, title: "Primer filtro", short: "Filtro", scope: "candidate" },
+  { n: 5, title: "Cuestionario exprés", short: "Cuestionario", scope: "candidate" },
+  { n: 6, title: "Referencias (mínimo 2)", short: "Referencias", scope: "candidate" },
+  { n: 7, title: "Entrevista", short: "Entrevista", scope: "candidate" },
+  { n: 8, title: "Elegir a los mejores 2", short: "Elegir", scope: "candidate" },
+  { n: 9, title: "Periodo de prueba", short: "Prueba", scope: "candidate" },
+  { n: 10, title: "Capacitación", short: "Capacitación", scope: "vacancy" },
+] as const;
+
+export const MIN_REFERENCES = 2;
+
+export interface CandidateProgress {
+  status: AppStatus;
+  screeningPassed: boolean | null;
+  formResult: string | null;
+  references: { result: string }[];
+  interviews: { status: string }[];
+  trialDuration: string | null;
+}
+
+/** Referencias que cuentan como verificadas (se habló con la persona). */
+export function verifiedReferences(refs: { result: string }[]) {
+  return refs.filter((r) => r.result === "POSITIVE" || r.result === "NEUTRAL").length;
+}
+
+/**
+ * Paso del método en el que está un candidato (4 a 10), o «OUT» si ya no sigue en el proceso.
+ * Es una guía para ordenar el trabajo: las decisiones siempre las registra una persona.
+ */
+export function candidateStep(a: CandidateProgress): number | "OUT" {
+  if (a.status === "REJECTED" || a.status === "CANCELLED" || a.screeningPassed === false || a.formResult === "FAIL") return "OUT";
+  if (a.status === "HIRED") return 10;
+  if (a.status === "SELECTED") return 9;
+  if (a.screeningPassed == null) return 4;
+  if (a.formResult == null) return 5;
+  if (verifiedReferences(a.references) < MIN_REFERENCES) return 6;
+  if (!a.interviews.some((i) => i.status === "COMPLETED")) return 7;
+  return 8;
+}
+
+/** Fin del periodo de prueba a partir de la fecha de inicio (YYYY-MM-DD) y la duración acordada. */
+export function trialEndDate(start: string, duration: string | null): string {
+  const [y, m, d] = start.split("-").map(Number) as [number, number, number];
+  const months = duration === "2M" ? 2 : duration === "3M" ? 3 : 1;
+  const end = new Date(Date.UTC(y, m - 1 + months, d));
+  // Si el mes destino es más corto (31 → 30/28), JS se pasa al siguiente mes: se ajusta al último día.
+  if (end.getUTCDate() !== d) end.setUTCDate(0);
+  end.setUTCDate(end.getUTCDate() - 1);
+  return end.toISOString().slice(0, 10);
+}

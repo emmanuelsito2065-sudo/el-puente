@@ -16,6 +16,10 @@ export const ALLOWED: Record<string, string[]> = {
   pptx: ["application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/zip"],
   txt: ["text/plain"],
   csv: ["text/csv"],
+  // Videos cortos de capacitación (los largos se agregan como enlace de YouTube/Drive).
+  mp4: ["video/mp4"],
+  webm: ["video/webm"],
+  mov: ["video/quicktime"],
 };
 
 export const IMAGE_EXT = ["png", "jpg", "jpeg", "webp"];

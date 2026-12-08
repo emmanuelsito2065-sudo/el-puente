@@ -86,6 +86,7 @@ export type Report =
   | { kind: "schedule-general"; meta: ReportMeta; data: ScheduleGeneralData }
   | { kind: "responsibilities"; meta: ReportMeta; data: ResponsibilitiesData }
   | { kind: "training"; meta: ReportMeta; data: TrainingData }
+  | { kind: "job-poster"; meta: ReportMeta; data: JobPosterData }
   | { kind: "identity"; meta: ReportMeta; data: IdentityData }
   | { kind: "strategic-plan"; meta: ReportMeta; data: StrategicPlanData };
 
@@ -134,3 +135,5 @@ export interface TrainingData {
   items: { week: number; title: string; done: boolean; doneAt: string | null }[];
   materials: { title: string; kind: string; audience: string }[];
 }
+
+export interface JobPosterData { title: string; branch: string; schedule: string | null; salary: string | null; description: string; requirements: string | null; offer: string | null; url: string | null }

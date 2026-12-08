@@ -4,7 +4,9 @@ import { getSetting } from "@/server/services/settings";
 import {
   vacancySchema, vacancyStatusSchema, applicationStatusSchema, screeningSchema, interviewSchema, interviewResultSchema, referenceSchema, hireSchema,
   questionnaireSchema, questionSchema, sendQuestionnaireSchema,
+  step1Schema, step2Schema, step3Schema, step10Schema, screeningDecisionSchema, formResultSchema, thankSchema, trialSchema, manualApplicationSchema,
 } from "@/modules/recruitment/schemas";
+import { saveRecruitmentStep, screeningDecision, recordFormResult, thankCandidate, saveTrial, addManualApplication } from "@/modules/recruitment/steps";
 import {
   saveVacancy, setVacancyStatus, changeApplicationStatus, saveScreening, saveInterview, recordInterviewResult, saveReference, hireApplicant,
   saveQuestionnaire, saveQuestion, sendQuestionnaire,
@@ -21,3 +23,14 @@ export const saveReferenceAction = action(referenceSchema, async (i, ctx) => sav
 export const hireApplicantAction = action(hireSchema, async (i, ctx) => hireApplicant(ctx, i));
 export const saveQuestionnaireAction = action(questionnaireSchema, async (i, ctx) => saveQuestionnaire(ctx, i));
 export const saveQuestionAction = action(questionSchema, async (i, ctx) => saveQuestion(ctx, i));
+
+// Reclutamiento 10 pasos
+export const saveStep1Action = action(step1Schema, async (i, ctx) => saveRecruitmentStep(ctx, { ...i, step: 1 }));
+export const saveStep2Action = action(step2Schema, async (i, ctx) => saveRecruitmentStep(ctx, { ...i, step: 2 }));
+export const saveStep3Action = action(step3Schema, async (i, ctx) => saveRecruitmentStep(ctx, { ...i, step: 3 }));
+export const saveStep10Action = action(step10Schema, async (i, ctx) => saveRecruitmentStep(ctx, { ...i, step: 10 }));
+export const screeningDecisionAction = action(screeningDecisionSchema, async (i, ctx) => screeningDecision(ctx, i));
+export const formResultAction = action(formResultSchema, async (i, ctx) => recordFormResult(ctx, i));
+export const thankCandidateAction = action(thankSchema, async (i, ctx) => thankCandidate(ctx, i));
+export const saveTrialAction = action(trialSchema, async (i, ctx) => saveTrial(ctx, i));
+export const addManualApplicationAction = action(manualApplicationSchema, async (i, ctx) => addManualApplication(ctx, i));
