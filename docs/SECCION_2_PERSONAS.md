@@ -60,7 +60,10 @@ Regla permanente: las sucursales nunca mezclan información (pantallas, organigr
   "Sueldo máximo" → **"Sueldo máximo posible"** (hasta dónde puede llegar si crece en la empresa). Con ⓘ explicándolo.
 - **RC5. "Nueva vacante" simplificada:** quitar del formulario Descripción de la vacante, Responsabilidades, Requisitos
   y Perfil del candidato. Esos datos se trabajarán en un **proceso de reclutamiento de 10 pasos** (por definir con el
-  propietario). La vacante solo lleva lo esencial (lista final pendiente de confirmar).
+  propietario). La vacante solo lleva lo esencial. **Lista final confirmada:**
+  1. Nombre del puesto; 2. Sucursal; 3. Departamento (opcional); 4. Tipo de contratación; 5. Plazas;
+  6. Horario; 7. Fecha de cierre; 8. Sueldo inicial y Sueldo máximo posible (+ mostrar sí/no);
+  9. Responsable del proceso.
   - **Cuestionario de evaluación:** se QUITA de la vacante; el cuestionario vive solo en el **paso 5** (confirmado).
 
 ### Proceso de reclutamiento en 10 pasos (dictado por el propietario — OBLIGATORIO, no omitir nada)
