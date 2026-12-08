@@ -92,6 +92,14 @@ Los 10 pasos son fundamentales y obligatorios.
 10. **Capacitación en el puesto:** todo el material y el sistema documentado paso a paso de ese puesto específico
     (responsabilidades, procesos), como hacen las grandes empresas. Se hace en la pestaña **"Capacitación"** (RC7).
 
+**RC8. Solicitudes = bandeja de entrada** (aprobado):
+- Ahí caen todas las personas interesadas (desde el enlace público de la vacante).
+- Botón para **agregar candidato a mano** (p. ej. llegó por Facebook o por el letrero).
+- Cada candidato avanza por los **pasos 4 al 9 dentro de "Reclutamiento 10 pasos"**, con los mismos nombres y orden
+  (4 Primer filtro · 5 Cuestionario exprés · 6 Referencias (mín. 2) · 7 Entrevista · 8 Elegir 2 mejores / agradecer
+  · 9 Prueba y contratación). Se reutiliza lo que ya existe (filtro, cuestionario, referencias, entrevistas,
+  contratación → pasa a Recursos humanos); no debe haber dos lugares distintos para lo mismo. Sin perder datos.
+
 **RC7.** Otra pestaña **"Capacitación"** (después de Vacantes / Reclutamiento 10 pasos). Se **selecciona el
 colaborador** y ahí se agrega todo lo que necesita (propuesta aprobada por el propietario):
 - **Lista de lo que debe aprender, que se va palomeando** (se arma desde la Descripción de puestos de Organización);
