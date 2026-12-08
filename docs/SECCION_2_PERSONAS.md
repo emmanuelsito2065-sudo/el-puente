@@ -86,9 +86,16 @@ Los 10 pasos son fundamentales y obligatorios.
 9. **Periodo de prueba:** al contratar al elegido, acordar prueba (1–2 meses, proyecto específico, trabajo normal o
    prestación de servicios) y ver si se necesita contrato para la prueba.
 10. **Capacitación en el puesto:** todo el material y el sistema documentado paso a paso de ese puesto específico
-    (responsabilidades, procesos), como hacen las grandes empresas. Propuesta de Claude pendiente de aprobación
-    (ver mensaje: plan de inducción con lista de pendientes, material, responsable, plan de 30 días, evaluación al
-    final de la prueba y firma "Recibí capacitación").
+    (responsabilidades, procesos), como hacen las grandes empresas. Se hace en la pestaña **"Capacitación"** (RC7).
+
+**RC7.** Otra pestaña **"Capacitación"** (después de Vacantes / Reclutamiento 10 pasos). Se **selecciona el
+colaborador** y ahí se agrega todo lo que necesita (propuesta aprobada por el propietario):
+- **Lista de lo que debe aprender, que se va palomeando** (se arma desde la Descripción de puestos de Organización);
+- material de apoyo (manuales, videos, documentos) y **formatos editables**;
+- quién lo capacita;
+- plan de 30 días;
+- evaluación al final del periodo de prueba;
+- PDF con firma "Recibí capacitación".
 ## 2.4 Horarios — pendiente de revisión
 ## 2.5 Responsabilidades — pendiente de revisión
 ## 2.6 Desempeño y bonos — pendiente de revisión
