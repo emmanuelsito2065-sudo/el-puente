@@ -27,7 +27,14 @@ Regla permanente: las sucursales nunca mezclan información (pantallas, organigr
 - Nombre de la persona: se toma de los empleados de Recursos humanos (no se escribe dos veces).
 - Fotos: foto real de la persona (se sube en su expediente).
 
-## 2.2 Recursos humanos — pendiente de revisión
+## 2.2 Recursos humanos (en revisión)
+
+- **RH1. Ayuda ⓘ en cada campo** de "Nuevo empleado" (y de "Editar expediente"): junto a cada campo un circulito ⓘ;
+  al pasar el mouse o tocarlo aparece una explicación breve y muy clara de **qué poner o seleccionar y para qué sirve**.
+  En todos los campos (nombre, apellidos, número de empleado, correo, teléfono, sucursal, departamento, puesto,
+  responsable directo, fecha de contratación, tipo de relación laboral, horario de referencia, salario, periodicidad,
+  nacimiento, RFC, CURP, NSS, domicilio, contacto/teléfono/parentesco de emergencia, motivo del cambio).
+- **RH2. Foto del colaborador** en el expediente (necesaria para el organigrama, ver O2).
 ## 2.3 Reclutamiento — pendiente de revisión
 ## 2.4 Horarios — pendiente de revisión
 ## 2.5 Responsabilidades — pendiente de revisión
