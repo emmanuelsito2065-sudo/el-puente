@@ -174,5 +174,15 @@ Al propietario NO le gusta cómo está hoy. Hay "una desorganización muy fuerte
 - PDF individual (logo, nombre, puesto, sucursal, semana, tabla Lun–Dom, descanso resaltado, firma "Recibí") y
   PDF general horizontal con el conteo por turno.
 - Historial de cambios (quién, qué, cuándo). Todo por sucursal, nunca mezclado.
+**H6. Descansos y ausencias** (aprobado): se conserva el flujo actual (registrar → "Solicitado" → otra persona
+aprueba/rechaza con motivo → aprobado bloquea turnos; el colaborador con usuario puede pedir las suyas como "Yo").
+Mejoras: lo aprobado aparece solo en la tabla del horario (p. ej. "VACACIONES"), la barra de cobertura lo toma en
+cuenta y sugiere quién cubre; ⓘ en cada campo.
+
+**Principio general (propietario):** todo debe ir **enlazado** de la mejor y más profesional manera, como la
+organización de una gran empresa: Organización (puestos, descripción) ↔ Recursos humanos (empleados, foto) ↔
+Reclutamiento (vacante → 10 pasos → contratación → expediente) ↔ Capacitación ↔ Horarios (rol desde el puesto) ↔
+Responsabilidades ↔ Desempeño. Siempre por sucursal, sin mezclar.
+
 ## 2.5 Responsabilidades — pendiente de revisión
 ## 2.6 Desempeño y bonos — pendiente de revisión
