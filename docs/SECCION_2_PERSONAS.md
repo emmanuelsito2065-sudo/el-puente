@@ -58,6 +58,9 @@ Regla permanente: las sucursales nunca mezclan información (pantallas, organigr
   Reclutamiento es el punto de partida antes de contratar y de aquí se desglosa lo demás.
 - **RC4. Nombres del sueldo:** "Sueldo mínimo" → **"Sueldo inicial"** (lo que gana al entrar);
   "Sueldo máximo" → **"Sueldo máximo posible"** (hasta dónde puede llegar si crece en la empresa). Con ⓘ explicándolo.
+- **RC5. "Nueva vacante" simplificada:** quitar del formulario Descripción de la vacante, Responsabilidades, Requisitos
+  y Perfil del candidato. Esos datos se trabajarán en un **proceso de reclutamiento de 10 pasos** (por definir con el
+  propietario). La vacante solo lleva lo esencial (lista final pendiente de confirmar).
 ## 2.4 Horarios — pendiente de revisión
 ## 2.5 Responsabilidades — pendiente de revisión
 ## 2.6 Desempeño y bonos — pendiente de revisión
