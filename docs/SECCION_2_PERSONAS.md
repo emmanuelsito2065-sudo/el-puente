@@ -96,6 +96,11 @@ colaborador** y ahí se agrega todo lo que necesita (propuesta aprobada por el p
   las áreas"). Todo **editable**. Cada material indica **para quién es**:
   - "Para el colaborador" (lo que él debe estudiar), o
   - "Para nosotros / quien capacita" (material interno para revisar coherentemente que cumpla sus responsabilidades);
+- **Procedimientos paso a paso (estilo "manual de procedimientos" / POE de grandes empresas):** dentro del material
+  de apoyo, un documento editable para escribir cada tarea **desglosada y detallada**: objetivo de la tarea (para qué
+  sirve en su puesto), pasos numerados, imágenes/videos por paso, cómo se ve "bien hecho" y errores a evitar. Fin:
+  que la persona tenga todo explicado, no tenga que estar preguntando ni haga cosas que no le tocan. Todo profesional,
+  como las empresas más grandes del mundo. Es la **estrategia de capacitación** que sigue al reclutamiento;
 - **quién lo capacita** (confirmado);
 - **plan de capacitación con la duración del periodo de prueba elegido en el paso 9** (30 días, 2 meses, etc.);
 - **evaluación al final del periodo de prueba** (confirmado);
