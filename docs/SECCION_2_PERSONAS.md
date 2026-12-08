@@ -91,9 +91,13 @@ Los 10 pasos son fundamentales y obligatorios.
 **RC7.** Otra pestaña **"Capacitación"** (después de Vacantes / Reclutamiento 10 pasos). Se **selecciona el
 colaborador** y ahí se agrega todo lo que necesita (propuesta aprobada por el propietario):
 - **Lista de lo que debe aprender, que se va palomeando** (se arma desde la Descripción de puestos de Organización);
-- material de apoyo (manuales, videos, documentos) y **formatos editables**;
-- quién lo capacita;
-- plan de 30 días;
+- **material de apoyo**: sección para **cargar paso por paso**, muy organizada, cualquier tipo de archivo
+  (manual, video, imagen, documento, lo que sea), ordenado según sus responsabilidades (p. ej. "cómo se deben ver
+  las áreas"). Todo **editable**. Cada material indica **para quién es**:
+  - "Para el colaborador" (lo que él debe estudiar), o
+  - "Para nosotros / quien capacita" (material interno para revisar coherentemente que cumpla sus responsabilidades);
+- **quién lo capacita** (confirmado);
+- **plan de capacitación con la duración del periodo de prueba elegido en el paso 9** (30 días, 2 meses, etc.);
 - evaluación al final del periodo de prueba;
 - PDF con firma "Recibí capacitación".
 ## 2.4 Horarios — pendiente de revisión
