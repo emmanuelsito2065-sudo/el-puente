@@ -61,6 +61,7 @@ Regla permanente: las sucursales nunca mezclan información (pantallas, organigr
 - **RC5. "Nueva vacante" simplificada:** quitar del formulario Descripción de la vacante, Responsabilidades, Requisitos
   y Perfil del candidato. Esos datos se trabajarán en un **proceso de reclutamiento de 10 pasos** (por definir con el
   propietario). La vacante solo lleva lo esencial (lista final pendiente de confirmar).
+  - **Cuestionario de evaluación:** se QUITA de la vacante; el cuestionario vive solo en el **paso 5** (confirmado).
 
 ### Proceso de reclutamiento en 10 pasos (dictado por el propietario — OBLIGATORIO, no omitir nada)
 **RC6.** Nueva pestaña **al lado de "Vacantes"** con el título **"Reclutamiento 10 pasos"** (confirmado). Arriba se **elige la vacante** ya creada y se avanza por los 10 pasos, todo documentado y por sucursal.
