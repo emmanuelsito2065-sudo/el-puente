@@ -1,5 +1,9 @@
 # Sección 2 — Personas: cambios acordados con el propietario
 
+Orden de ejecución al final: 2.1 Organización → 2.2 Recursos humanos → 2.3 Reclutamiento → 2.4 Horarios →
+2.5 Responsabilidades → 2.6 Desempeño y bonos. Antes de ejecutar: leer al propietario el resumen completo y
+pedir su aprobación. Luego: pruebas completas, PDF/capturas de muestra, push, y que él actualice el servidor.
+
 Estado: **en revisión. NO implementar todavía.** El propietario pidió revisar toda la sección Personas
 y ejecutar todos los cambios juntos al final, con su aprobación explícita.
 
@@ -39,8 +43,9 @@ Regla permanente: las sucursales nunca mezclan información (pantallas, organigr
   (a) aviso claro "Aún no hay departamentos/puestos" con enlace a Organización, y/o
   (b) opción "+ Crear nuevo" ahí mismo sin salir del formulario.
   Además, las listas deben mostrar solo lo de la **sucursal elegida** y lo corporativo (nunca de otra sucursal).
+- RH1 confirmado de nuevo por el propietario (circulito ⓘ en cada campo).
 - **RH2. Foto del colaborador** en el expediente (necesaria para el organigrama, ver O2).
-## 2.3 Reclutamiento — pendiente de revisión
+## 2.3 Reclutamiento — **aún no revisado** (el propietario pasó directo a Horarios; volver a él antes de ejecutar)
 ## 2.4 Horarios — pendiente de revisión
 ## 2.5 Responsabilidades — pendiente de revisión
 ## 2.6 Desempeño y bonos — pendiente de revisión
