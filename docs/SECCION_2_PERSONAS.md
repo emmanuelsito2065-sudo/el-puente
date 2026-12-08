@@ -61,6 +61,14 @@ Regla permanente: las sucursales nunca mezclan información (pantallas, organigr
 - **RC5. "Nueva vacante" simplificada:** quitar del formulario Descripción de la vacante, Responsabilidades, Requisitos
   y Perfil del candidato. Esos datos se trabajarán en un **proceso de reclutamiento de 10 pasos** (por definir con el
   propietario). La vacante solo lleva lo esencial (lista final pendiente de confirmar).
+
+### Proceso de reclutamiento en 10 pasos (dictado por el propietario, en curso)
+1. **Descripción del puesto:** documento muy específico de lo que se busca: funciones, cómo debe ser la persona,
+   habilidades, puesto, objetivos y metas del puesto dentro de la organización, cuánto y cómo se le pagará al inicio.
+   (Nota: pedir sexo/género en una vacante puede ser discriminatorio en México; revisar con el propietario.)
+2. **Perfil ideal del futuro colaborador:** educación, habilidades para el área, estilo de comportamiento
+   (modelo **DISC**)… (dictado en curso)
+3–10. Pendientes de dictar.
 ## 2.4 Horarios — pendiente de revisión
 ## 2.5 Responsabilidades — pendiente de revisión
 ## 2.6 Desempeño y bonos — pendiente de revisión
