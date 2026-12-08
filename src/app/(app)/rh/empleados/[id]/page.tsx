@@ -8,7 +8,9 @@ import { FormDialog } from "@/components/shared/dialogs";
 import { HistoryPanel } from "@/components/shared/history";
 import { LinkedDocuments } from "@/components/shared/linked-documents";
 import { Badge } from "@/components/ui";
-import { updateEmployeeAction, terminateEmployeeAction, setEmployeeStatusAction, addHistoryEventAction, addTrainingAction, rehireEmployeeAction } from "@/app/actions/hr";
+import { updateEmployeeAction, terminateEmployeeAction, setEmployeeStatusAction, addHistoryEventAction, addTrainingAction, rehireEmployeeAction, uploadEmployeePhotoAction, removeEmployeePhotoAction } from "@/app/actions/hr";
+import { EmployeePhoto } from "@/components/shared/employee-photo";
+import { structureQuick } from "../../../organizacion/quick";
 import { employeeAccess, redactEmployee } from "@/modules/hr/service";
 import { branchOptions, branchNameMap, departmentOptions, positionOptions, employeeOptions, userNameMap } from "@/server/services/lookups";
 import { formatDate, formatDateTime, toDateInput } from "@/lib/dates";
@@ -40,6 +42,7 @@ export default async function EmployeePage({ params }: { params: Promise<{ id: s
     branchOptions(ctx, "hr:edit"), branchNameMap(ctx.orgId), departmentOptions(ctx.orgId), positionOptions(ctx.orgId), employeeOptions(ctx), userNameMap(ctx.orgId),
   ]);
   const today = new Date().toISOString().slice(0, 10);
+  const quick = canEdit && can(ctx, "structure:create") ? structureQuick({ branches: await branchOptions(ctx, "structure:create", { includeCorporate: true }), departments: dopts }) : undefined;
 
   return (
     <div className="space-y-6">
@@ -52,7 +55,7 @@ export default async function EmployeePage({ params }: { params: Promise<{ id: s
             <StatusBadge group="EmployeeStatus" value={e.status} />
             {canEdit && (
               <FormDialog wide title="Editar expediente" triggerLabel="Editar" triggerIcon="edit" triggerVariant="secondary" action={updateEmployeeAction} hidden={{ id: e.id }}
-                fields={employeeFields({ branches: bopts, departments: dopts, positions: popts, managers: mopts.filter((m) => m.value !== e.id), canPrivate: can(ctx, "hr:view_private", e.branchId), canComp: can(ctx, "hr:edit_compensation", e.branchId), edit: true })}
+                fields={employeeFields({ branches: bopts, departments: dopts, positions: popts, managers: mopts.filter((m) => m.value !== e.id), canPrivate: can(ctx, "hr:view_private", e.branchId), canComp: can(ctx, "hr:edit_compensation", e.branchId), edit: true, quick })}
                 defaultValues={{
                   firstName: e.firstName, lastName: e.lastName, employeeNumber: e.employeeNumber, branchId: e.branchId, employmentType: e.employmentType, secondLastName: e.secondLastName ?? "", email: e.email ?? "", phone: e.phone ?? "", departmentId: e.departmentId ?? "", positionId: e.positionId ?? "", managerId: e.managerId ?? "",
                   hireDate: toDateInput(e.hireDate), birthDate: toDateInput(e.birthDate), salary: e.salary ? e.salary.toFixed(2) : "", payPeriod: e.payPeriod ?? "", scheduleNotes: e.scheduleNotes ?? "",
@@ -81,6 +84,9 @@ export default async function EmployeePage({ params }: { params: Promise<{ id: s
       />
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
+          <div className="card p-4">
+            <EmployeePhoto employeeId={e.id} firstName={e.firstName} lastName={e.lastName} hasPhoto={!!e.photoDocumentId} canEdit={canEdit} upload={uploadEmployeePhotoAction} remove={removeEmployeePhotoAction} />
+          </div>
           <Section title="Información laboral">
             <DetailList items={[
               { label: "Sucursal", value: bmap.get(e.branchId) },

@@ -5,13 +5,15 @@
  */
 import type { z } from "zod";
 import type { Prisma } from "@prisma/client";
-import { db } from "@/server/db";
+import { db, type Tx } from "@/server/db";
 import { audit, diff } from "@/server/audit";
 import { type AuthContext, assertWriteScope, branchScope } from "@/server/authz";
 import { AppError, NotFoundError } from "@/server/errors";
 import { parseBranchField } from "@/server/services/lookups";
 import { fullName } from "@/lib/utils";
-import type { departmentSchema, positionSchema, responsibilitySchema, snapshotSchema } from "./schemas";
+import { parseDateOnly } from "@/lib/dates";
+import { initials, shortName } from "@/lib/org-chart";
+import type { departmentSchema, positionSchema, responsibilitySchema, snapshotSchema, addUnderSchema, editChartSchema, moveChartSchema } from "./schemas";
 
 export async function saveDepartment(ctx: AuthContext, input: z.infer<typeof departmentSchema>) {
   const branchId = parseBranchField(input.branchId);
@@ -54,6 +56,20 @@ async function assertNoCycle(positionId: string, newParentId: string | null) {
   }
 }
 
+/** El jefe y el departamento de un puesto deben ser de su misma sucursal o corporativos (nunca de otra sucursal). */
+async function assertSameBranch(ctx: AuthContext, branchId: string | null, reportsToId: string | null, departmentId: string | null) {
+  if (reportsToId) {
+    const boss = await db.position.findFirst({ where: { id: reportsToId, organizationId: ctx.orgId } });
+    if (!boss) throw new AppError("Superior inmediato inválido.");
+    if (boss.branchId !== null && boss.branchId !== branchId) throw new AppError("El superior inmediato pertenece a otra sucursal.", 400, { reportsToId: ["Elija un puesto de esta sucursal o corporativo"] });
+  }
+  if (departmentId) {
+    const d = await db.department.findFirst({ where: { id: departmentId, organizationId: ctx.orgId } });
+    if (!d) throw new AppError("Departamento inválido.");
+    if (d.branchId !== null && d.branchId !== branchId) throw new AppError("El departamento pertenece a otra sucursal.", 400, { departmentId: ["Elija un departamento de esta sucursal o corporativo"] });
+  }
+}
+
 export async function savePosition(ctx: AuthContext, input: z.infer<typeof positionSchema>) {
   const branchId = parseBranchField(input.branchId);
   const data = {
@@ -62,6 +78,7 @@ export async function savePosition(ctx: AuthContext, input: z.infer<typeof posit
   };
   if (!input.id) {
     assertWriteScope(ctx, "structure:create", branchId);
+    await assertSameBranch(ctx, branchId, input.reportsToId, input.departmentId);
     return db.$transaction(async (tx) => {
       const p = await tx.position.create({ data: { organizationId: ctx.orgId, ...data } });
       await audit(ctx, { action: "CREATE", entityType: "Position", entityId: p.id, branchId, after: p }, tx);
@@ -71,6 +88,8 @@ export async function savePosition(ctx: AuthContext, input: z.infer<typeof posit
   const before = await db.position.findFirst({ where: { id: input.id, organizationId: ctx.orgId } });
   if (!before) throw new NotFoundError();
   assertWriteScope(ctx, "structure:edit", before.branchId);
+  assertWriteScope(ctx, "structure:edit", branchId);
+  await assertSameBranch(ctx, branchId, input.reportsToId, input.departmentId);
   await assertNoCycle(before.id, input.reportsToId);
   return db.$transaction(async (tx) => {
     const after = await tx.position.update({ where: { id: before.id }, data });
@@ -121,28 +140,48 @@ export async function deleteResponsibility(ctx: AuthContext, id: string) {
   });
 }
 
+export interface OrgPerson {
+  id: string;
+  /** Nombre del cuadro: «Mario R.» */
+  name: string;
+  fullName: string;
+  initials: string;
+  hasPhoto: boolean;
+  branchId: string;
+}
+
 export interface OrgNode {
   id: string;
   title: string;
   department: string | null;
+  departmentId: string | null;
   branchId: string | null;
+  reportsToId: string | null;
   headcount: number;
-  people: { id: string; name: string; branchId: string }[];
+  people: OrgPerson[];
   children: OrgNode[];
 }
 
-/** Organigrama vivo: árbol de puestos con sus ocupantes (filtrado por sucursal si aplica). */
+/**
+ * Organigrama vivo (O1):
+ *  - branchId = null → organigrama GENERAL: puestos corporativos (dueños, dirección…) y, debajo, el puesto principal
+ *    de cada sucursal que reporta a un puesto corporativo (su gerente).
+ *  - branchId = sucursal → solo los puestos de esa sucursal (empieza con su gerente). Nunca se mezclan sucursales.
+ */
 export async function buildOrgChart(ctx: AuthContext, branchId: string | null): Promise<OrgNode[]> {
-  const positions = await db.position.findMany({
-    where: { organizationId: ctx.orgId, archivedAt: null, ...(branchId ? { OR: [{ branchId }, { branchId: null }] } : {}) },
-    include: { department: true, employees: { where: { status: { in: ["ACTIVE", "ON_LEAVE"] }, ...(branchId ? { branchId } : {}) } } },
+  const all = await db.position.findMany({
+    where: { organizationId: ctx.orgId, archivedAt: null, ...(branchId ? { branchId } : {}) },
+    include: { department: true, employees: { where: { status: { in: ["ACTIVE", "ON_LEAVE"] }, ...(branchId ? { branchId } : {}) }, orderBy: { firstName: "asc" } } },
     orderBy: [{ sortOrder: "asc" }, { title: "asc" }],
   });
+  const corporateIds = new Set(all.filter((p) => p.branchId === null).map((p) => p.id));
+  const positions = branchId ? all : all.filter((p) => p.branchId === null || (p.reportsToId !== null && corporateIds.has(p.reportsToId)));
   const nodes = new Map<string, OrgNode>();
   for (const p of positions) {
     nodes.set(p.id, {
-      id: p.id, title: p.title, department: p.department?.name ?? null, branchId: p.branchId, headcount: p.headcount,
-      people: p.employees.map((e) => ({ id: e.id, name: fullName(e), branchId: e.branchId })), children: [],
+      id: p.id, title: p.title, department: p.department?.name ?? null, departmentId: p.departmentId, branchId: p.branchId, reportsToId: p.reportsToId, headcount: p.headcount,
+      people: p.employees.map((e) => ({ id: e.id, name: shortName(e.firstName, e.lastName), fullName: fullName(e), initials: initials(e.firstName, e.lastName), hasPhoto: !!e.photoDocumentId, branchId: e.branchId })),
+      children: [],
     });
   }
   const roots: OrgNode[] = [];
@@ -152,6 +191,91 @@ export async function buildOrgChart(ctx: AuthContext, branchId: string | null): 
     else roots.push(n);
   }
   return roots;
+}
+
+async function loadPosition(ctx: AuthContext, id: string) {
+  const p = await db.position.findFirst({ where: { id, organizationId: ctx.orgId, archivedAt: null } });
+  if (!p) throw new NotFoundError();
+  return p;
+}
+
+/** Coloca a un colaborador en un puesto (con su historial). Mismo criterio de sucursal que el expediente. */
+async function assignEmployeeToPosition(ctx: AuthContext, tx: Tx, employeeId: string, position: { id: string; branchId: string | null; departmentId: string | null; reportsToId: string | null; title: string }) {
+  const e = await tx.employee.findFirst({ where: { id: employeeId, organizationId: ctx.orgId, status: { not: "TERMINATED" } } });
+  if (!e) throw new AppError("Colaborador inválido.");
+  if (position.branchId && position.branchId !== e.branchId) throw new AppError("El colaborador trabaja en otra sucursal; elija a alguien de esta sucursal.");
+  assertWriteScope(ctx, "hr:edit", e.branchId);
+  // Su jefe directo pasa a ser quien ocupa el puesto superior (si es de la misma sucursal).
+  let managerId = e.managerId;
+  if (position.reportsToId) {
+    const boss = await tx.employee.findFirst({ where: { positionId: position.reportsToId, branchId: e.branchId, status: { in: ["ACTIVE", "ON_LEAVE"] }, id: { not: e.id } }, orderBy: { hireDate: "asc" } });
+    if (boss) managerId = boss.id;
+  }
+  await tx.employee.update({ where: { id: e.id }, data: { positionId: position.id, departmentId: position.departmentId ?? e.departmentId, managerId } });
+  await tx.employeeHistory.create({
+    data: {
+      employeeId: e.id, type: "POSITION_CHANGE", effectiveDate: parseDateOnly(new Date().toISOString().slice(0, 10)), createdById: ctx.user.id,
+      description: `Asignado al puesto «${position.title}» desde el organigrama`, data: { from: { positionId: e.positionId }, to: { positionId: position.id } },
+    },
+  });
+  await audit(ctx, { action: "UPDATE", entityType: "Employee", entityId: e.id, branchId: e.branchId, after: { positionId: position.id }, context: "Asignación desde el organigrama" }, tx);
+}
+
+/** O3 «+ Agregar debajo»: crea un puesto bajo otro (o en la raíz) y opcionalmente coloca a un colaborador. */
+export async function addPositionUnder(ctx: AuthContext, input: z.infer<typeof addUnderSchema>) {
+  const parent = input.parentId ? await loadPosition(ctx, input.parentId) : null;
+  // El puesto nuevo pertenece a la sucursal del jefe; si el jefe es corporativo, a la sucursal del organigrama que se está editando.
+  const branchId = parent?.branchId ?? parseBranchField(input.chartBranchId);
+  assertWriteScope(ctx, "structure:create", branchId);
+  if (input.departmentId && !(await db.department.findFirst({ where: { id: input.departmentId, organizationId: ctx.orgId, archivedAt: null, OR: [{ branchId }, { branchId: null }] } }))) throw new AppError("El departamento pertenece a otra sucursal.");
+  return db.$transaction(async (tx) => {
+    const count = parent ? await tx.position.count({ where: { reportsToId: parent.id } }) : 0;
+    const p = await tx.position.create({ data: { organizationId: ctx.orgId, branchId, title: input.title, departmentId: input.departmentId, reportsToId: parent?.id ?? null, headcount: input.headcount, sortOrder: count } });
+    await audit(ctx, { action: "CREATE", entityType: "Position", entityId: p.id, branchId, after: { title: p.title, reportsToId: p.reportsToId }, context: "Creado desde el organigrama" }, tx);
+    if (input.employeeId) await assignEmployeeToPosition(ctx, tx, input.employeeId, p);
+    return { id: p.id };
+  });
+}
+
+/** O3 «Editar»: nombre, departamento, plazas y (opcional) agregar un colaborador al puesto. */
+export async function editChartPosition(ctx: AuthContext, input: z.infer<typeof editChartSchema>) {
+  const before = await loadPosition(ctx, input.id);
+  assertWriteScope(ctx, "structure:edit", before.branchId);
+  if (input.departmentId && !(await db.department.findFirst({ where: { id: input.departmentId, organizationId: ctx.orgId, archivedAt: null, OR: [{ branchId: before.branchId }, { branchId: null }] } }))) throw new AppError("El departamento pertenece a otra sucursal.");
+  return db.$transaction(async (tx) => {
+    const after = await tx.position.update({ where: { id: before.id }, data: { title: input.title, departmentId: input.departmentId, headcount: input.headcount } });
+    const d = diff(before, after);
+    await audit(ctx, { action: "UPDATE", entityType: "Position", entityId: before.id, branchId: before.branchId, before: d.before, after: d.after, context: "Editado desde el organigrama" }, tx);
+    if (input.employeeId) await assignEmployeeToPosition(ctx, tx, input.employeeId, after);
+    return { id: before.id };
+  });
+}
+
+/** O3 «Cambiar de jefe». */
+export async function moveChartPosition(ctx: AuthContext, input: z.infer<typeof moveChartSchema>) {
+  const p = await loadPosition(ctx, input.id);
+  assertWriteScope(ctx, "structure:edit", p.branchId);
+  if (input.reportsToId) {
+    const boss = await loadPosition(ctx, input.reportsToId);
+    if (boss.branchId !== null && boss.branchId !== p.branchId) throw new AppError("El nuevo jefe pertenece a otra sucursal.");
+  }
+  await assertNoCycle(p.id, input.reportsToId);
+  await db.$transaction(async (tx) => {
+    await tx.position.update({ where: { id: p.id }, data: { reportsToId: input.reportsToId } });
+    await audit(ctx, { action: "UPDATE", entityType: "Position", entityId: p.id, branchId: p.branchId, before: { reportsToId: p.reportsToId }, after: { reportsToId: input.reportsToId }, context: "Cambio de jefe desde el organigrama" }, tx);
+  });
+}
+
+/** Quita a un colaborador de su puesto (queda «sin puesto»; su expediente no se toca). */
+export async function unassignFromPosition(ctx: AuthContext, employeeId: string) {
+  const e = await db.employee.findFirst({ where: { id: employeeId, organizationId: ctx.orgId } });
+  if (!e || !e.positionId) throw new NotFoundError();
+  assertWriteScope(ctx, "hr:edit", e.branchId);
+  await db.$transaction(async (tx) => {
+    await tx.employee.update({ where: { id: e.id }, data: { positionId: null } });
+    await tx.employeeHistory.create({ data: { employeeId: e.id, type: "POSITION_CHANGE", effectiveDate: parseDateOnly(new Date().toISOString().slice(0, 10)), createdById: ctx.user.id, description: "Retirado de su puesto desde el organigrama", data: { from: { positionId: e.positionId }, to: { positionId: null } } } });
+    await audit(ctx, { action: "UPDATE", entityType: "Employee", entityId: e.id, branchId: e.branchId, before: { positionId: e.positionId }, after: { positionId: null }, context: "Retirado del puesto desde el organigrama" }, tx);
+  });
 }
 
 export async function saveSnapshot(ctx: AuthContext, input: z.infer<typeof snapshotSchema>) {

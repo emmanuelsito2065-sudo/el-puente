@@ -6,13 +6,14 @@ import { renderReport } from "@/server/pdf/render";
 import {
   identityReport, objectiveReport, objectivesReport, overviewReport, pestelReport, plansReport, risksReport, strategicPlanReport, swotReport,
 } from "@/modules/reports/strategy";
+import { orgChartReport, positionDescriptionReport } from "@/modules/reports/people";
 import type { AuthContext } from "@/server/authz";
 import type { Report } from "@/modules/reports/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-type Loader = (ctx: AuthContext, id: string) => Promise<Report>;
+type Loader = (ctx: AuthContext, id: string, q: URLSearchParams, receipt: boolean) => Promise<Report>;
 const LOADERS: Record<string, { needsId: boolean; load: Loader }> = {
   foda: { needsId: true, load: swotReport },
   pestel: { needsId: true, load: pestelReport },
@@ -23,6 +24,9 @@ const LOADERS: Record<string, { needsId: boolean; load: Loader }> = {
   avance: { needsId: false, load: (c) => overviewReport(c) },
   identidad: { needsId: true, load: identityReport },
   "plan-estrategico": { needsId: false, load: (c) => strategicPlanReport(c) },
+  // Sección 2 (Personas)
+  organigrama: { needsId: false, load: (c) => orgChartReport(c) },
+  "descripcion-puesto": { needsId: false, load: (c, _id, q, r) => positionDescriptionReport(c, q, r) },
 };
 
 /**
@@ -39,7 +43,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ doc: str
   const id = url.searchParams.get("id") ?? "";
   if (entry.needsId && !/^[A-Za-z0-9_-]{1,64}$/.test(id)) return NextResponse.json({ error: "Falta el registro" }, { status: 400 });
   try {
-    const report = await entry.load(ctx, id);
+    const report = await entry.load(ctx, id, url.searchParams, url.searchParams.get("recibi") === "1");
     const pdf = await renderReport(report, ctx.orgId, { signatures: url.searchParams.get("firmas") === "1" });
     return new NextResponse(new Uint8Array(pdf), {
       headers: {

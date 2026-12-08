@@ -22,25 +22,25 @@ datasource db {
 // ---------------------------------------------------------------------
 
 model Organization {
-  id         String   @id @default(cuid())
-  name       String
-  legalName  String?
-  rfc        String?
-  taxRegime  String?
-  address    String?
-  phone      String?
-  email      String?
-  website    String?
-  timezone   String   @default("America/Mazatlan")
-  currency   String   @default("MXN")
-  locale     String   @default("es-MX")
-  adminHours String?
+  id            String    @id @default(cuid())
+  name          String
+  legalName     String?
+  rfc           String?
+  taxRegime     String?
+  address       String?
+  phone         String?
+  email         String?
+  website       String?
+  timezone      String    @default("America/Mazatlan")
+  currency      String    @default("MXN")
+  locale        String    @default("es-MX")
+  adminHours    String?
   /// Logotipo (archivo privado en el almacenamiento). Solo PNG o JPG.
   logoKey       String?
   logoMime      String?
   logoUpdatedAt DateTime?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
   branches Branch[]
   users    User[]
@@ -72,6 +72,12 @@ model Branch {
   logoKey           String?
   logoMime          String?
   logoUpdatedAt     DateTime?
+  /// Horario de atención para planear turnos (HH:MM). La hora de corte divide mañana y tarde.
+  openTime          String?
+  closeTime         String?
+  middayTime        String?
+  /// Mínimo de personas que siempre debe haber en la tienda mientras está abierta.
+  minStaff          Int          @default(1)
   createdAt         DateTime     @default(now())
   updatedAt         DateTime     @updatedAt
   archivedAt        DateTime?
@@ -513,6 +519,78 @@ model EmployeeTraining {
   employee Employee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
 }
 
+/// Material de apoyo de capacitación por puesto (manual, video, imagen, documento, enlace o procedimiento).
+model TrainingMaterial {
+  id               String    @id @default(cuid())
+  organizationId   String
+  branchId         String?
+  positionId       String
+  responsibilityId String?
+  procedureId      String?
+  documentId       String?
+  title            String
+  description      String?
+  kind             String    @default("DOCUMENT") // MANUAL | VIDEO | IMAGE | DOCUMENT | LINK | PROCEDURE
+  /// EMPLOYEE (lo estudia el colaborador) | TRAINER (material para quien capacita / dirección)
+  audience         String    @default("EMPLOYEE")
+  url              String?
+  sortOrder        Int       @default(0)
+  createdById      String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  archivedAt       DateTime?
+
+  @@index([organizationId, positionId])
+}
+
+enum TrainingPlanStatus {
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+/// Plan de capacitación de un colaborador (paso 10 del reclutamiento).
+model TrainingPlan {
+  id                String             @id @default(cuid())
+  organizationId    String
+  branchId          String
+  employeeId        String
+  positionId        String?
+  applicationId     String?
+  trainerEmployeeId String?
+  startDate         DateTime           @db.Date
+  endDate           DateTime           @db.Date
+  goal              String?
+  status            TrainingPlanStatus @default(IN_PROGRESS)
+  /// Evaluación al final del periodo de prueba: PASS (se queda) | EXTEND (extender prueba) | FAIL (no continúa)
+  finalResult       String?
+  finalNotes        String?
+  evaluatedAt       DateTime?
+  evaluatedById     String?
+  createdById       String?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  items TrainingPlanItem[]
+
+  @@index([organizationId, branchId, employeeId])
+}
+
+model TrainingPlanItem {
+  id               String    @id @default(cuid())
+  planId           String
+  title            String
+  responsibilityId String?
+  week             Int       @default(1)
+  sortOrder        Int       @default(0)
+  doneAt           DateTime?
+  doneById         String?
+  notes            String?
+  createdAt        DateTime  @default(now())
+
+  plan TrainingPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+}
+
 // ---------------------------------------------------------------------
 // RECLUTAMIENTO Y SELECCIÓN
 // ---------------------------------------------------------------------
@@ -553,8 +631,9 @@ model JobVacancy {
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt
 
-  questionnaire Questionnaire? @relation(fields: [questionnaireId], references: [id])
+  questionnaire Questionnaire?    @relation(fields: [questionnaireId], references: [id])
   applications  Application[]
+  steps         RecruitmentStep[]
 
   @@index([organizationId, branchId, status])
 }
@@ -594,6 +673,22 @@ model Application {
   questionnaireToken   String?           @unique
   finalScore           Decimal?          @db.Decimal(5, 2)
   decisionNotes        String?
+  /// Cómo llegó: PUBLIC (enlace), FACEBOOK, SIGN (letrero), REFERRAL, WALK_IN, OTHER
+  source               String            @default("PUBLIC")
+  /// Paso 4: resultado del primer filtro (null = sin revisar)
+  screeningPassed      Boolean?
+  /// Paso 5: cuestionario exprés (Google Forms)
+  formQuestionnaireId  String?
+  formResult           String? // PASS | FAIL
+  formNotes            String?
+  formReviewedAt       DateTime?
+  /// Paso 8: agradecimiento enviado a quien no fue elegido
+  thankedAt            DateTime?
+  /// Paso 9: periodo de prueba acordado
+  trialDuration        String? // 1M | 2M | 3M | PROJECT | OTHER
+  trialMode            String? // NORMAL | PROJECT | SERVICES
+  trialContract        Boolean?
+  trialNotes           String?
   createdAt            DateTime          @default(now())
   updatedAt            DateTime          @updatedAt
 
@@ -612,6 +707,9 @@ model Questionnaire {
   organizationId String
   name           String
   description    String?
+  /// Enlace del formulario de Google Forms con el que se envía (paso 5)
+  formUrl        String?
+  positionId     String?
   isActive       Boolean  @default(true)
   isDefault      Boolean  @default(false)
   createdAt      DateTime @default(now())
@@ -747,6 +845,23 @@ model JobReference {
   application Application @relation(fields: [applicationId], references: [id])
 }
 
+/// Pasos 1-3 y 10 del proceso de reclutamiento por vacante (los pasos 4-9 se llevan por candidato).
+model RecruitmentStep {
+  id            String    @id @default(cuid())
+  vacancyId     String
+  step          Int
+  data          Json
+  completedAt   DateTime?
+  completedById String?
+  updatedById   String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  vacancy JobVacancy @relation(fields: [vacancyId], references: [id], onDelete: Cascade)
+
+  @@unique([vacancyId, step])
+}
+
 model RecruitmentEvent {
   id            String             @id @default(cuid())
   applicationId String
@@ -766,19 +881,39 @@ model RecruitmentEvent {
 // ---------------------------------------------------------------------
 
 model Shift {
-  id             String    @id @default(cuid())
-  organizationId String
-  branchId       String?
-  name           String
-  startTime      String // HH:MM
-  endTime        String // HH:MM (si es menor que inicio, termina al día siguiente)
-  breakMinutes   Int       @default(0)
-  color          String    @default("#2563EB")
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
-  archivedAt     DateTime?
+  id              String    @id @default(cuid())
+  organizationId  String
+  branchId        String?
+  name            String
+  startTime       String // HH:MM
+  endTime         String // HH:MM (si es menor que inicio, termina al día siguiente)
+  breakMinutes    Int       @default(0)
+  color           String    @default("#2563EB")
+  /// NORMAL (corrido) | SPLIT (partido: dos bloques) | SUPPORT (apoyo para cubrir a quien descansa)
+  kind            String    @default("NORMAL")
+  secondStartTime String?
+  secondEndTime   String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  archivedAt      DateTime?
 
   assignments ShiftAssignment[]
+}
+
+/// Mínimo de personal por grupo de puestos (p. ej. Cajeras: 2 en la mañana y 2 en la tarde).
+model CoverageRule {
+  id             String   @id @default(cuid())
+  organizationId String
+  branchId       String
+  name           String
+  positionIds    String[]
+  minMorning     Int      @default(1)
+  minAfternoon   Int      @default(1)
+  sortOrder      Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([organizationId, branchId])
 }
 
 enum AssignmentStatus {
@@ -787,19 +922,23 @@ enum AssignmentStatus {
 }
 
 model ShiftAssignment {
-  id           String           @id @default(cuid())
-  employeeId   String
-  branchId     String
-  shiftId      String?
-  date         DateTime         @db.Date
-  startAt      DateTime
-  endAt        DateTime
-  isSupervisor Boolean          @default(false)
-  notes        String?
-  status       AssignmentStatus @default(SCHEDULED)
-  createdById  String?
-  createdAt    DateTime         @default(now())
-  updatedAt    DateTime         @updatedAt
+  id               String           @id @default(cuid())
+  employeeId       String
+  branchId         String
+  shiftId          String?
+  date             DateTime         @db.Date
+  startAt          DateTime
+  endAt            DateTime
+  isSupervisor     Boolean          @default(false)
+  notes            String?
+  /// Los dos bloques de un turno partido comparten groupId
+  groupId          String?
+  /// Turno de apoyo: a quién está cubriendo
+  coversEmployeeId String?
+  status           AssignmentStatus @default(SCHEDULED)
+  createdById      String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
 
   employee Employee @relation(fields: [employeeId], references: [id])
   shift    Shift?   @relation(fields: [shiftId], references: [id])
@@ -865,6 +1004,10 @@ model EvaluationCriterion {
   description String?
   weight      Decimal @default(1) @db.Decimal(6, 2)
   sortOrder   Int     @default(0)
+  /// Criterio general (aplica a todos los puestos) o específico del puesto
+  isGeneral   Boolean @default(false)
+  /// Qué significa cada calificación 1-5 para este criterio: { "1": "...", ..., "5": "..." }
+  scaleGuide  Json?
 
   template EvaluationTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
   results  EvaluationResult[]
@@ -887,6 +1030,8 @@ model Evaluation {
   strengths       String?
   improvements    String?
   improvementPlan String?
+  /// MANAGER (la hace el jefe) | SELF (autoevaluación del colaborador)
+  kind            String           @default("MANAGER")
   status          EvaluationStatus @default(DRAFT)
   submittedAt     DateTime?
   acknowledgedAt  DateTime?
@@ -2189,6 +2334,10 @@ model Procedure {
   scope           String?
   resources       String?
   evidence        String?
+  /// Cómo se ve el trabajo bien hecho
+  expectedResult  String?
+  /// Errores comunes que se deben evitar
+  commonMistakes  String?
   frequency       Frequency       @default(OCCASIONAL)
   steps           Json // [{ order, instruction, responsible?, evidence? }]
   ownerUserId     String?

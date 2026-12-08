@@ -15,6 +15,8 @@ export interface ReportMeta {
   draft?: boolean;
   fileName: string;
   orientation?: "portrait" | "landscape";
+  /** Recuadro «Recibí» para que firme el colaborador (con su nombre ya escrito). */
+  receipt?: { title: string; name: string; note?: string };
 }
 
 export interface SwotData {
@@ -78,5 +80,57 @@ export type Report =
   | { kind: "plans"; meta: ReportMeta; data: { rows: PlanRow[] } }
   | { kind: "risks"; meta: ReportMeta; data: { rows: RiskRow[] } }
   | { kind: "overview"; meta: ReportMeta; data: OverviewData }
+  | { kind: "org-chart"; meta: ReportMeta; data: OrgChartData }
+  | { kind: "position-description"; meta: ReportMeta; data: PositionDescriptionData }
+  | { kind: "schedule-individual"; meta: ReportMeta; data: ScheduleIndividualData }
+  | { kind: "schedule-general"; meta: ReportMeta; data: ScheduleGeneralData }
+  | { kind: "responsibilities"; meta: ReportMeta; data: ResponsibilitiesData }
+  | { kind: "training"; meta: ReportMeta; data: TrainingData }
   | { kind: "identity"; meta: ReportMeta; data: IdentityData }
   | { kind: "strategic-plan"; meta: ReportMeta; data: StrategicPlanData };
+
+// ------------------------------------------------------------------ Sección 2: Personas
+
+export interface OrgChartPdfNode {
+  title: string;
+  department: string | null;
+  people: { name: string; initials: string; photo: string | null }[];
+  vacant: number;
+  children: OrgChartPdfNode[];
+}
+export interface OrgChartData { roots: OrgChartPdfNode[]; total: number; vacant: number }
+
+export interface PositionDescriptionData {
+  person: { name: string; number: string; hireDate: string; employmentType: string } | null;
+  position: { title: string; department: string | null; scope: string; boss: string | null; bossPerson: string | null; objective: string | null; profile: string | null; functions: string | null; indicators: string | null; authority: string | null; subordinates: string[] };
+  responsibilities: { frequency: string; items: { description: string; evidence: string | null }[] }[];
+  procedures: string[];
+}
+
+export interface ScheduleCell { label: string; detail?: string; kind: "work" | "rest" | "absence" | "empty"; color?: string }
+export interface ScheduleIndividualData {
+  person: { name: string; position: string | null; branch: string };
+  weeks: { label: string; days: { day: string; date: string; cell: ScheduleCell }[]; hours: string }[];
+  restDays: string;
+  notes: string[];
+}
+export interface ScheduleGeneralData {
+  days: { day: string; date: string }[];
+  rows: { name: string; position: string | null; cells: ScheduleCell[]; hours: string }[];
+  coverage: { label: string; values: { text: string; ok: boolean }[] }[];
+  alerts: string[];
+  hours: string;
+}
+
+export interface ResponsibilitiesData {
+  person: { name: string; position: string; branch: string; boss: string | null };
+  groups: { frequency: string; items: { description: string; evidence: string | null }[] }[];
+  procedures: string[];
+}
+
+export interface TrainingData {
+  person: { name: string; position: string | null; branch: string };
+  plan: { start: string; end: string; trainer: string | null; goal: string | null; status: string; progress: number; finalResult: string | null; finalNotes: string | null };
+  items: { week: number; title: string; done: boolean; doneAt: string | null }[];
+  materials: { title: string; kind: string; audience: string }[];
+}

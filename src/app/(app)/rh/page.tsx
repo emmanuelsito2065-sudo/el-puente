@@ -12,6 +12,7 @@ import { formatDate } from "@/lib/dates";
 import { fullName } from "@/lib/utils";
 import { options, label } from "@/lib/labels";
 import { employeeFields } from "./fields";
+import { structureQuick } from "../organizacion/quick";
 
 export const metadata = { title: "Recursos humanos" };
 
@@ -45,6 +46,7 @@ export default async function HRPage({ searchParams }: { searchParams: Promise<R
     db.employee.count({ where: { ...scopeOnly, hireDate: { gte: new Date(Date.now() - 90 * 86400000) } } }),
   ]);
   const canCreate = can(ctx, "hr:create");
+  const quick = can(ctx, "structure:create") ? structureQuick({ branches: await branchOptions(ctx, "structure:create", { includeCorporate: true }), departments: dopts }) : undefined;
   return (
     <div className="space-y-6">
       <PageHeader
@@ -53,7 +55,7 @@ export default async function HRPage({ searchParams }: { searchParams: Promise<R
         actions={canCreate ? (
           <FormDialog wide title="Nuevo empleado" triggerLabel="Nuevo empleado" action={createEmployeeAction} redirectTo="/rh/empleados/" redirectWithId
             defaultValues={{ branchId: defaultBranchValue(ctx, "hr:create", false), employmentType: "FULL_TIME", hireDate: new Date().toISOString().slice(0, 10) }}
-            fields={employeeFields({ branches: bopts, departments: dopts, positions: popts, managers: mopts, canPrivate: can(ctx, "hr:view_private"), canComp: can(ctx, "hr:edit_compensation") })} />
+            fields={employeeFields({ branches: bopts, departments: dopts, positions: popts, managers: mopts, canPrivate: can(ctx, "hr:view_private"), canComp: can(ctx, "hr:edit_compensation"), quick })} />
         ) : null}
       />
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3">

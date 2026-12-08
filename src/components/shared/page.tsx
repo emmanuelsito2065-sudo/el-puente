@@ -1,3 +1,4 @@
+import { InfoTip } from "./info-tip";
 import * as React from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Inbox, ArrowUpDown } from "lucide-react";
@@ -142,12 +143,12 @@ export function DetailList({ items, columns = 2 }: { items: { label: string; val
   );
 }
 
-export function Section({ title, description, actions, children, className, flush }: { title: string; description?: string; actions?: React.ReactNode; children: React.ReactNode; className?: string; flush?: boolean }) {
+export function Section({ title, description, actions, children, className, flush, info }: { title: string; info?: string; description?: string; actions?: React.ReactNode; children: React.ReactNode; className?: string; flush?: boolean }) {
   return (
     <Card className={className}>
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4">
         <div>
-          <h2 className="text-base font-semibold">{title}</h2>
+          <h2 className="flex items-center gap-1 text-base font-semibold">{title}{info ? <InfoTip text={info} /> : null}</h2>
           {description && <p className="mt-0.5 text-sm text-muted">{description}</p>}
         </div>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}

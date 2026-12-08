@@ -6,6 +6,8 @@ import { fullName } from "@/lib/utils";
 export interface Opt {
   value: string;
   label: string;
+  /** Sucursal dueña (null = corporativo). Los formularios filtran por la sucursal elegida. */
+  scope?: string | null;
 }
 
 /** Sucursales donde el usuario tiene `perm`; incluye "Corporativo" si tiene ámbito organizacional. */
@@ -57,18 +59,18 @@ export async function employeeOptions(ctx: AuthContext, perm = "hr:view", branch
     status: { not: "TERMINATED" as const },
     ...(branchId ? { branchId } : scopes === ORG ? {} : { branchId: { in: scopes } }),
   };
-  const emps = await db.employee.findMany({ where, orderBy: [{ firstName: "asc" }, { lastName: "asc" }], select: { id: true, firstName: true, lastName: true, secondLastName: true, employeeNumber: true } });
-  return emps.map((e) => ({ value: e.id, label: `${fullName(e)} (${e.employeeNumber})` }));
+  const emps = await db.employee.findMany({ where, orderBy: [{ firstName: "asc" }, { lastName: "asc" }], select: { id: true, firstName: true, lastName: true, secondLastName: true, employeeNumber: true, branchId: true } });
+  return emps.map((e) => ({ value: e.id, label: `${fullName(e)} (${e.employeeNumber})`, scope: e.branchId }));
 }
 
 export async function departmentOptions(orgId: string): Promise<Opt[]> {
   const d = await db.department.findMany({ where: { organizationId: orgId, archivedAt: null }, orderBy: { name: "asc" } });
-  return d.map((x) => ({ value: x.id, label: x.name }));
+  return d.map((x) => ({ value: x.id, label: x.name, scope: x.branchId }));
 }
 
 export async function positionOptions(orgId: string): Promise<Opt[]> {
   const p = await db.position.findMany({ where: { organizationId: orgId, archivedAt: null }, orderBy: { title: "asc" }, include: { department: true } });
-  return p.map((x) => ({ value: x.id, label: x.department ? `${x.title} — ${x.department.name}` : x.title }));
+  return p.map((x) => ({ value: x.id, label: x.department ? `${x.title} — ${x.department.name}` : x.title, scope: x.branchId }));
 }
 
 export async function supplierOptions(orgId: string): Promise<Opt[]> {

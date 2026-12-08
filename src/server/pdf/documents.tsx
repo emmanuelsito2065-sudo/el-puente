@@ -11,6 +11,7 @@ import type {
   IdentityData, ObjectiveData, ObjectiveRow, OverviewData, PestelData, PlanRow, Report, ReportMeta, RiskRow, StrategicPlanData, SwotData,
 } from "@/modules/reports/types";
 import type { PdfBrand } from "./brand";
+import { OrgChartBody, PositionDescriptionBody, ResponsibilitiesBody, ScheduleGeneralBody, ScheduleIndividualBody, TrainingBody } from "./people";
 
 // Sin división de palabras con guiones (el español se lee mejor completo).
 Font.registerHyphenationCallback((word) => [word]);
@@ -62,7 +63,7 @@ function Shell({ meta, brand, children, signatures, orientation }: { meta: Repor
       <View style={{ ...s.rule, backgroundColor: brand.color }} fixed />
       {meta.draft ? <Text style={s.draft} fixed>DOCUMENTO EN PREPARACIÓN (BORRADOR) — NO OFICIAL</Text> : null}
       {children}
-      {signatures ? <Signatures /> : null}
+      {signatures || meta.receipt ? <Signatures authorize={signatures} receipt={meta.receipt} /> : null}
       <View style={s.footer} fixed>
         <Text>Generado el {meta.generatedAt} por {meta.generatedBy} · Documento interno</Text>
         <Text render={({ pageNumber, totalPages }) => `Página ${pageNumber} de ${totalPages}`} />
@@ -71,7 +72,7 @@ function Shell({ meta, brand, children, signatures, orientation }: { meta: Repor
   );
 }
 
-function Signatures() {
+function Signatures({ authorize = true, receipt }: { authorize?: boolean; receipt?: ReportMeta["receipt"] }) {
   const box = (title: string) => (
     <View style={{ flex: 1, borderWidth: 0.75, borderColor: LINE, padding: 10, marginHorizontal: 6 }}>
       <Text style={{ ...s.bold, fontSize: 9.5, marginBottom: 26 }}>{title}</Text>
@@ -83,9 +84,23 @@ function Signatures() {
     </View>
   );
   return (
-    <View wrap={false} style={{ flexDirection: "row", marginTop: 22, marginHorizontal: -6 }}>
-      {box("Elaboró")}
-      {box("Autorizó")}
+    <View wrap={false} style={{ marginTop: 22 }}>
+      {receipt ? (
+        <View style={{ borderWidth: 0.75, borderColor: INK, padding: 10, marginBottom: authorize ? 10 : 0 }}>
+          <Text style={{ ...s.bold, fontSize: 10, marginBottom: 3 }}>{receipt.title}</Text>
+          {receipt.note ? <Text style={{ ...s.small, marginBottom: 22 }}>{receipt.note}</Text> : <View style={{ height: 22 }} />}
+          <View style={{ flexDirection: "row" }}>
+            <View style={{ flex: 1, borderTopWidth: 0.75, borderTopColor: INK, paddingTop: 3, marginRight: 10 }}><Text style={s.small}>{receipt.name} — Nombre y firma</Text></View>
+            <View style={{ width: 110, borderTopWidth: 0.75, borderTopColor: INK, paddingTop: 3 }}><Text style={s.small}>Fecha</Text></View>
+          </View>
+        </View>
+      ) : null}
+      {authorize ? (
+        <View style={{ flexDirection: "row", marginHorizontal: -6 }}>
+          {box("Elaboró")}
+          {box("Autorizó")}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -606,6 +621,12 @@ export function ReportDocument({ report, brand, signatures }: { report: Report; 
     case "risks": pages = shell(<RisksBody rows={report.data.rows} c={c} />); break;
     case "overview": pages = shell(<OverviewBody d={report.data} c={c} />); break;
     case "identity": pages = shell(<IdentityBody d={report.data} c={c} />); break;
+    case "org-chart": pages = shell(<OrgChartBody d={report.data} c={c} />); break;
+    case "position-description": pages = shell(<PositionDescriptionBody d={report.data} c={c} />); break;
+    case "schedule-individual": pages = shell(<ScheduleIndividualBody d={report.data} c={c} />); break;
+    case "schedule-general": pages = shell(<ScheduleGeneralBody d={report.data} c={c} />); break;
+    case "responsibilities": pages = shell(<ResponsibilitiesBody d={report.data} c={c} />); break;
+    case "training": pages = shell(<TrainingBody d={report.data} c={c} />); break;
     case "strategic-plan": pages = <StrategicPlan meta={meta} brand={brand} d={report.data} c={c} signatures={signatures} />; break;
   }
   return (

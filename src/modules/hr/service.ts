@@ -41,11 +41,13 @@ async function validateRefs(ctx: AuthContext, i: { branchId: string; departmentI
   const branch = await db.branch.findFirst({ where: { id: i.branchId, organizationId: ctx.orgId } });
   if (!branch) throw new AppError("Sucursal inválida.");
   if (branch.status !== "ACTIVE") throw new AppError("La sucursal no está activa.");
-  if (i.departmentId && !(await db.department.findFirst({ where: { id: i.departmentId, organizationId: ctx.orgId, archivedAt: null } }))) throw new AppError("Departamento inválido.");
-  if (i.positionId && !(await db.position.findFirst({ where: { id: i.positionId, organizationId: ctx.orgId, archivedAt: null } }))) throw new AppError("Puesto inválido.");
+  // Sucursales nunca se mezclan: departamento y puesto deben ser de la misma sucursal o corporativos.
+  const sameOrCorporate = { OR: [{ branchId: i.branchId }, { branchId: null }] };
+  if (i.departmentId && !(await db.department.findFirst({ where: { id: i.departmentId, organizationId: ctx.orgId, archivedAt: null, ...sameOrCorporate } }))) throw new AppError("El departamento no existe o pertenece a otra sucursal.", 400, { departmentId: ["Elija un departamento de esta sucursal"] });
+  if (i.positionId && !(await db.position.findFirst({ where: { id: i.positionId, organizationId: ctx.orgId, archivedAt: null, ...sameOrCorporate } }))) throw new AppError("El puesto no existe o pertenece a otra sucursal.", 400, { positionId: ["Elija un puesto de esta sucursal"] });
   if (i.managerId) {
     if (i.managerId === selfId) throw new AppError("Un empleado no puede ser su propio responsable.");
-    if (!(await db.employee.findFirst({ where: { id: i.managerId, organizationId: ctx.orgId, status: { not: "TERMINATED" } } }))) throw new AppError("Responsable inválido.");
+    if (!(await db.employee.findFirst({ where: { id: i.managerId, organizationId: ctx.orgId, status: { not: "TERMINATED" }, branchId: i.branchId } }))) throw new AppError("El responsable no existe o trabaja en otra sucursal.", 400, { managerId: ["Elija a alguien de esta sucursal"] });
   }
 }
 

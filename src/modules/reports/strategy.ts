@@ -26,11 +26,11 @@ type Maps = { bmap: Map<string, string>; umap: Map<string, string> };
 const QUADS = ["STRENGTH", "WEAKNESS", "OPPORTUNITY", "THREAT"] as const;
 const PESTEL = ["POLITICAL", "ECONOMIC", "SOCIAL", "TECHNOLOGICAL", "ECOLOGICAL", "LEGAL"] as const;
 
-function slug(s: string) {
+export function slug(s: string) {
   return s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase().slice(0, 60) || "documento";
 }
 
-function recordScope(bmap: Map<string, string>, branchId: string | null) {
+export function recordScope(bmap: Map<string, string>, branchId: string | null) {
   return branchId ? bmap.get(branchId) ?? "Sucursal" : "Corporativo (toda la empresa)";
 }
 
@@ -42,7 +42,7 @@ export function groupNum(v: string): string {
   return `${m[1]}${m[2]!.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}${dec ? `.${dec}` : ""}`;
 }
 
-async function baseMeta(ctx: AuthContext, title: string, logoBranchId: string | null, scopeLabel: string, extra: Partial<ReportMeta> = {}): Promise<ReportMeta> {
+export async function baseMeta(ctx: AuthContext, title: string, logoBranchId: string | null, scopeLabel: string, extra: Partial<ReportMeta> = {}): Promise<ReportMeta> {
   const [org, tz] = await Promise.all([
     db.organization.findUniqueOrThrow({ where: { id: ctx.orgId }, select: { name: true } }),
     getSetting(ctx.orgId, "general.timezone", logoBranchId),

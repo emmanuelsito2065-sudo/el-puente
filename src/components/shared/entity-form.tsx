@@ -11,6 +11,8 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { Button, Input, Select, Textarea } from "@/components/ui";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { InfoTip } from "@/components/shared/info-tip";
 import { cn } from "@/lib/utils";
 
 export type ActionResultLike = { ok: true; data?: unknown; message?: string } | { ok: false; error: string; fieldErrors?: Record<string, string[] | undefined> };
@@ -19,6 +21,17 @@ export type ServerAction = (input: never) => Promise<ActionResultLike>;
 export interface Option {
   value: string;
   label: string;
+  /** Sucursal a la que pertenece la opción (null = corporativa, visible en todas). Ver FieldDef.filterBy. */
+  scope?: string | null;
+}
+
+/** Alta rápida desde una lista ("+ Crear nuevo") sin salir del formulario. La acción debe devolver { id, label }. */
+export interface QuickCreate {
+  title: string;
+  action: ServerAction;
+  fields: FieldDef[];
+  /** Copia valores del formulario principal a la alta rápida: { campoDestino: campoOrigen } */
+  copy?: Record<string, string>;
 }
 
 export interface FieldDef {
@@ -36,6 +49,13 @@ export interface FieldDef {
   rows?: number;
   showIf?: { field: string; in: string[] };
   disabled?: boolean;
+  /** Explicación breve (circulito ⓘ junto al nombre del campo): qué poner y para qué sirve. */
+  info?: string;
+  /** Solo muestra las opciones de la sucursal elegida en este otro campo, más las corporativas. */
+  filterBy?: string;
+  /** Aviso cuando la lista no tiene opciones (p. ej. "Aún no hay puestos" con enlace). */
+  emptyHint?: { text: string; href?: string; linkLabel?: string };
+  quickCreate?: QuickCreate;
 }
 
 export interface EntityFormProps {
@@ -50,9 +70,11 @@ export interface EntityFormProps {
   redirectWithId?: boolean;
   onSuccess?: (data: unknown) => void;
   columns?: 1 | 2;
+  /** No refrescar la página al guardar (alta rápida dentro de otro formulario). */
+  noRefresh?: boolean;
 }
 
-export function EntityForm({ fields, action, defaultValues, hidden, submitLabel = "Guardar", successMessage = "Información guardada correctamente.", redirectTo, redirectWithId, onSuccess, columns = 2 }: EntityFormProps) {
+export function EntityForm({ fields, action, defaultValues, hidden, submitLabel = "Guardar", successMessage = "Información guardada correctamente.", redirectTo, redirectWithId, onSuccess, columns = 2, noRefresh }: EntityFormProps) {
   const router = useRouter();
   const initial = React.useMemo(() => {
     const v: Record<string, unknown> = {};
@@ -68,7 +90,16 @@ export function EntityForm({ fields, action, defaultValues, hidden, submitLabel 
   }, [fields, defaultValues]);
   const form = useForm<FieldValues>({ defaultValues: initial });
   const [formError, setFormError] = React.useState<string | null>(null);
+  const [extra, setExtra] = React.useState<Record<string, Option[]>>({});
+  const [quick, setQuick] = React.useState<FieldDef | null>(null);
   const values = form.watch();
+  const optionsFor = (f: FieldDef): Option[] => {
+    const all = [...(f.options ?? []), ...(extra[f.name] ?? [])];
+    if (!f.filterBy) return all;
+    const sel = String((values as Record<string, unknown>)[f.filterBy] ?? "");
+    const branch = sel && sel !== "CORPORATE" ? sel : null;
+    return all.filter((o) => o.scope == null || (branch !== null && o.scope === branch));
+  };
 
   async function onSubmit(raw: FieldValues) {
     setFormError(null);
@@ -89,10 +120,11 @@ export function EntityForm({ fields, action, defaultValues, hidden, submitLabel 
     onSuccess?.(res.data);
     const id = (res.data as { id?: string } | undefined)?.id;
     if (redirectTo) router.push(redirectWithId && id ? `${redirectTo}${id}` : redirectTo);
-    else router.refresh();
+    else if (!noRefresh) router.refresh();
   }
 
   return (
+    <>
     <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-4">
       <div className={cn("grid gap-4", columns === 2 && "sm:grid-cols-2")}>
         {fields.map((f, idx) => {
@@ -113,16 +145,33 @@ export function EntityForm({ fields, action, defaultValues, hidden, submitLabel 
             case "textarea":
               control = <Textarea {...reg} {...common} rows={f.rows ?? 4} placeholder={f.placeholder} />;
               break;
-            case "select":
+            case "select": {
+              const opts = optionsFor(f);
               control = (
-                <Select {...reg} {...common}>
-                  <option value="">{f.emptyLabel ?? "— Seleccione —"}</option>
-                  {f.options?.map((o) => (
-                    <option key={o.value} value={o.value}>{o.label}</option>
-                  ))}
-                </Select>
+                <>
+                  <div className="flex gap-2">
+                    <Select {...reg} {...common} className="min-w-0 flex-1">
+                      <option value="">{f.emptyLabel ?? "— Seleccione —"}</option>
+                      {opts.map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
+                    </Select>
+                    {f.quickCreate && !f.disabled && (
+                      <Button type="button" variant="secondary" size="md" className="shrink-0" onClick={() => setQuick(f)} title={f.quickCreate.title}>
+                        + Crear nuevo
+                      </Button>
+                    )}
+                  </div>
+                  {opts.length === 0 && f.emptyHint && (
+                    <p className="mt-1 rounded bg-warning-soft px-2 py-1 text-xs text-warning">
+                      {f.emptyHint.text}
+                      {f.emptyHint.href && <> <a className="font-medium underline" href={f.emptyHint.href}>{f.emptyHint.linkLabel ?? "Ir ahí"}</a></>}
+                    </p>
+                  )}
+                </>
               );
               break;
+            }
             case "checkbox":
               control = (
                 <label className="flex items-center gap-2 text-sm">
@@ -155,11 +204,14 @@ export function EntityForm({ fields, action, defaultValues, hidden, submitLabel 
           }
           return (
             <div key={`${f.name}-${idx}`} className={cn(f.full || f.type === "textarea" || f.type === "multicheck" ? "sm:col-span-2" : undefined)}>
-              {f.type !== "checkbox" && (
-                <label htmlFor={id} className="field-label">
-                  {f.label} {f.required && <span className="text-brand">*</span>}
-                </label>
-              )}
+              {f.type !== "checkbox" ? (
+                <div className="flex items-center gap-1">
+                  <label htmlFor={id} className="field-label">
+                    {f.label} {f.required && <span className="text-brand">*</span>}
+                  </label>
+                  {f.info && <InfoTip text={f.info} className="mb-1" />}
+                </div>
+              ) : f.info ? <div className="mb-1 flex justify-end"><InfoTip text={f.info} /></div> : null}
               {control}
               {f.help && !err && <p className="mt-1 text-xs text-muted">{f.help}</p>}
               {err && <p id={`${id}-err`} className="mt-1 text-xs text-negative">{err}</p>}
@@ -175,5 +227,30 @@ export function EntityForm({ fields, action, defaultValues, hidden, submitLabel 
         </Button>
       </div>
     </form>
+      {quick?.quickCreate && (
+        <Dialog open onOpenChange={(o) => { if (!o) setQuick(null); }}>
+          <DialogContent title={quick.quickCreate.title}>
+            <EntityForm
+              columns={1}
+              fields={quick.quickCreate.fields}
+              action={quick.quickCreate.action}
+              defaultValues={Object.fromEntries(Object.entries(quick.quickCreate.copy ?? {}).map(([to, from]) => [to, (values as Record<string, unknown>)[from] ?? ""]))}
+              submitLabel="Crear y seleccionar"
+              successMessage="Creado. Ya quedó seleccionado."
+              noRefresh
+              onSuccess={(d) => {
+                const r = d as { id?: string; label?: string; scope?: string | null } | undefined;
+                const target = quick;
+                if (r?.id) {
+                  setExtra((x) => ({ ...x, [target.name]: [...(x[target.name] ?? []), { value: r.id!, label: r.label ?? "Nuevo", scope: r.scope ?? null }] }));
+                  setTimeout(() => form.setValue(target.name, r.id!, { shouldDirty: true }), 0);
+                }
+                setQuick(null);
+              }}
+            />
+          </DialogContent>
+        </Dialog>
+      )}
+    </>
   );
 }
