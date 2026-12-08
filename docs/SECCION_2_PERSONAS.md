@@ -130,6 +130,22 @@ colaborador** y ahí se agrega todo lo que necesita (propuesta aprobada por el p
 - **plan de capacitación con la duración del periodo de prueba elegido en el paso 9** (30 días, 2 meses, etc.);
 - **evaluación al final del periodo de prueba** (confirmado);
 - PDF con firma "Recibí capacitación".
-## 2.4 Horarios — pendiente de revisión
+## 2.4 Horarios — en revisión
+Al propietario NO le gusta cómo está hoy. Hay "una desorganización muy fuerte"; debe quedar muy claro.
+
+**Cómo trabaja la empresa: horarios turnados (turno partido).** El colaborador entra en la mañana, trabaja, se va
+4 horas y regresa faltando 4 horas para cerrar.
+
+**Lo que pide:**
+- **H1.** Plantilla súper profesional: agregar a los empleados que ya existen en Recursos humanos a los horarios que
+  más le faciliten.
+- **H2.** Formato tipo **horario de primaria**: recuadros con Lunes, Martes, Miércoles, Jueves, Viernes (… Domingo).
+- **H3.** **Día de descanso** asignado por la administración o el propietario; se puede **modificar rápido** en el momento.
+- **H4.** **Descargable e imprimible** en el mejor formato:
+  - **uno individual por colaborador** (para entregárselo): sus días, horario y día de descanso;
+  - **uno general para la administración** con todos.
+- **H5.** Revisar que en **cada turno haya al menos 2 personas**; ver diferencias y cambios.
+
+**Propuesta de Claude (pendiente de aprobación y de datos del propietario):** ver mensaje del chat.
 ## 2.5 Responsabilidades — pendiente de revisión
 ## 2.6 Desempeño y bonos — pendiente de revisión
