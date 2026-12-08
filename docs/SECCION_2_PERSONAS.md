@@ -155,6 +155,10 @@ Al propietario NO le gusta cómo está hoy. Hay "una desorganización muy fuerte
 - Ejemplo de turno partido: entra 6:30, sale 10:30, regresa 3:00 pm, sale 7:00 pm.
 - No solo marcar en rojo: la app debe **ayudar a acomodar** (fácil de llenar), con **ⓘ de información** en todo.
 - Hoja individual **muy sencilla** de entender para el colaborador.
+- **El horario cambia, p. ej. cada mes:** se turnan y rotan los turnos. Un día de la semana alguien hace turno de
+  **"apoyo"** (6:30 → 4 h → se va → regresa 4 h antes de las 7 pm) para **cubrir al que descansa**.
+  → Planear por **mes** (vista de 4–5 semanas), **rotación** de turnos entre colaboradores, plantilla "Apoyo" que se
+  liga al colaborador que descansa ese día.
 - Dijo "lo más importante son los hombres aquí" → **pendiente aclarar** (¿hombres o "los horarios"?).
 
 **Propuesta de Claude H1–H5 (aprobación pendiente):**
