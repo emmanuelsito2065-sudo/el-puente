@@ -4,8 +4,8 @@ Orden de ejecución al final: 2.1 Organización → 2.2 Recursos humanos → 2.3
 2.5 Responsabilidades → 2.6 Desempeño y bonos. Antes de ejecutar: leer al propietario el resumen completo y
 pedir su aprobación. Luego: pruebas completas, PDF/capturas de muestra, push, y que él actualice el servidor.
 
-Estado: **en revisión. NO implementar todavía.** El propietario pidió revisar toda la sección Personas
-y ejecutar todos los cambios juntos al final, con su aprobación explícita.
+Estado: **APROBADO por el propietario el 08/12/2026 — en ejecución.** ("así todo está bien… haz los cambios… ejecuta
+todo esto ahora"). Evaluaciones y Bonos no se revisaron a detalle: se conservan, con las conexiones de D1–D4.
 
 Regla permanente: las sucursales nunca mezclan información (pantallas, organigramas, PDF, fotos).
 
@@ -163,7 +163,7 @@ Al propietario NO le gusta cómo está hoy. Hay "una desorganización muy fuerte
   alcanza cuando hay muchos pedidos. → Mínimo de **repartidores/cargadores** (propuesta: 2 en la mañana y 2 en la
   tarde, editable). Se controla **por puesto/rol** (Repartidor / Cargador), no por sexo, para cumplir la ley.
 
-**Propuesta de Claude H1–H5 (aprobación pendiente):**
+**Propuesta de Claude H1–H5 (aprobada):**
 - Plantillas de horario (incluye turno partido con 2 bloques) con color.
 - Tabla semanal tipo primaria (colaborador × Lun–Dom), clic en recuadro para cambiar horario o poner "Descanso";
   "Copiar a la siguiente semana".
@@ -192,4 +192,11 @@ Responsabilidades ↔ Desempeño. Siempre por sucursal, sin mezclar.
 - **R2.** "Responsabilidades" queda como **vista de consulta**: qué le toca a cada puesto/colaborador hoy, esta
   semana, este mes; filtros por departamento y frecuencia; por sucursal.
 - **R3. PDF por colaborador** "Mis responsabilidades" con firma "Recibí".
-## 2.6 Desempeño y bonos — pendiente de revisión
+## 2.6 Desempeño y bonos — aprobado
+Pestañas: Evaluaciones · Bonos · Plantillas de evaluación (se conservan).
+- **D1. Plantillas por puesto:** unos pocos **criterios generales para todos** (puntualidad, actitud…) + criterios
+  **específicos del puesto**, que se pueden traer de sus **responsabilidades** (Descripción del puesto) sin escribir dos veces.
+- **D2. Escala 1 a 5 explicada:** cada número dice qué significa, para que todos califiquen igual.
+- **D3. Autoevaluación:** el colaborador también se califica y se compara con la calificación del jefe.
+- **D4. Conexiones:** el resultado se ve junto a los bonos; si sale bajo, se sugiere un plan en **Capacitación**.
+- Todo simple, sin saturar de información, ⓘ en cada campo.
