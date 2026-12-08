@@ -143,9 +143,9 @@ export function DetailList({ items, columns = 2 }: { items: { label: string; val
   );
 }
 
-export function Section({ title, description, actions, children, className, flush, info }: { title: string; info?: string; description?: string; actions?: React.ReactNode; children: React.ReactNode; className?: string; flush?: boolean }) {
+export function Section({ title, description, actions, children, className, flush, info, id }: { title: React.ReactNode; id?: string; info?: string; description?: string; actions?: React.ReactNode; children: React.ReactNode; className?: string; flush?: boolean }) {
   return (
-    <Card className={className}>
+    <Card className={className} id={id}>
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4">
         <div>
           <h2 className="flex items-center gap-1 text-base font-semibold">{title}{info ? <InfoTip text={info} /> : null}</h2>

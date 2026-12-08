@@ -13,8 +13,9 @@ import { formatDate } from "@/lib/dates";
 import { fullName } from "@/lib/utils";
 import { label } from "@/lib/labels";
 import { baseMeta, recordScope } from "./strategy";
-import type { JobPosterData, OrgChartPdfNode, PositionDescriptionData, Report } from "./types";
+import type { TrainingData, JobPosterData, OrgChartPdfNode, PositionDescriptionData, Report } from "./types";
 import { formatMXN } from "@/lib/money";
+import { canViewPlan } from "@/modules/training/service";
 
 export const FREQ_ORDER = ["DAILY", "WEEKLY", "BIWEEKLY", "MONTHLY", "QUARTERLY", "YEARLY", "OCCASIONAL"] as const;
 
@@ -113,4 +114,37 @@ export async function jobPosterReport(ctx: AuthContext, id: string): Promise<Rep
     url: v.status === "PUBLISHED" ? `${process.env.APP_URL ?? ""}/empleo/${v.publicSlug}` : null,
   };
   return { kind: "job-poster", data, meta: await baseMeta(ctx, "Estamos contratando", v.branchId, data.branch, { subtitle: v.title }) };
+}
+
+// ------------------------------------------------------------------ Plan de capacitación (RC7)
+
+export async function trainingReport(ctx: AuthContext, id: string, receipt: boolean): Promise<Report> {
+  const plan = await db.trainingPlan.findFirst({ where: { id, organizationId: ctx.orgId }, include: { items: { orderBy: [{ week: "asc" }, { sortOrder: "asc" }] } } });
+  if (!plan || !canViewPlan(ctx, plan)) throw new NotFoundError();
+  const [emp, trainer, bmap] = await Promise.all([
+    db.employee.findFirstOrThrow({ where: { id: plan.employeeId }, include: { position: true } }),
+    plan.trainerEmployeeId ? db.employee.findFirst({ where: { id: plan.trainerEmployeeId } }) : null,
+    branchNameMap(ctx.orgId),
+  ]);
+  // El PDF que se entrega al colaborador solo lleva el material para él (no el de quien capacita).
+  const materials = plan.positionId ? await db.trainingMaterial.findMany({ where: { organizationId: ctx.orgId, positionId: plan.positionId, archivedAt: null, audience: "EMPLOYEE" }, orderBy: { sortOrder: "asc" } }) : [];
+  const done = plan.items.filter((i) => i.doneAt).length;
+  const branch = bmap.get(plan.branchId) ?? "";
+  const data: TrainingData = {
+    person: { name: fullName(emp), position: emp.position?.title ?? null, branch },
+    plan: {
+      start: formatDate(plan.startDate), end: formatDate(plan.endDate), trainer: trainer ? fullName(trainer) : null, goal: plan.goal, status: label("TrainingPlanStatus", plan.status),
+      progress: plan.items.length ? Math.round((done / plan.items.length) * 100) : 0,
+      finalResult: plan.finalResult ? label("TrainingResult", plan.finalResult) : null, finalNotes: plan.finalResult ? plan.finalNotes : null,
+    },
+    items: plan.items.map((i) => ({ week: i.week, title: i.title, done: !!i.doneAt, doneAt: i.doneAt ? formatDate(i.doneAt) : null })),
+    materials: materials.map((m) => ({ title: m.title, kind: label("MaterialKind", m.kind), audience: label("MaterialAudience", m.audience) })),
+  };
+  return {
+    kind: "training", data,
+    meta: await baseMeta(ctx, "Plan de capacitación", plan.branchId, branch, {
+      subtitle: `${fullName(emp)}${emp.position ? ` — ${emp.position.title}` : ""}`,
+      receipt: receipt ? { title: "Recibí capacitación (colaborador)", name: fullName(emp), note: "Recibí la capacitación de los temas marcados como aprendidos y el material de apoyo de mi puesto." } : undefined,
+    }),
+  };
 }

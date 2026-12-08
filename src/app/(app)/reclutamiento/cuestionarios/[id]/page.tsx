@@ -9,6 +9,9 @@ import { Badge } from "@/components/ui";
 import { saveQuestionAction, saveQuestionnaireAction } from "@/app/actions/recruitment";
 import type { FieldDef } from "@/components/shared/entity-form";
 import { ExportCsvButton } from "@/components/shared/export-csv";
+import { CopyField } from "@/components/shared/copy-field";
+import { positionOptions } from "@/server/services/lookups";
+import { questionnaireFields } from "../fields";
 
 const QFIELDS: FieldDef[] = [
   { name: "criterion", label: "Criterio", required: true, placeholder: "P. ej. Atención al cliente" },
@@ -26,6 +29,7 @@ export default async function QuestionnaireDetail({ params }: { params: Promise<
   const q = await db.questionnaire.findFirst({ where: { id, organizationId: ctx.orgId }, include: { questions: { orderBy: { sortOrder: "asc" }, include: { options: { orderBy: { sortOrder: "asc" } }, _count: { select: { answers: true } } } } } });
   if (!q) notFound();
   const canEdit = can(ctx, "recruitment:edit", null);
+  const positions = await positionOptions(ctx.orgId);
   const responses = await db.questionnaireResponse.findMany({ where: { questionnaireId: q.id, application: { organizationId: ctx.orgId } }, include: { application: { include: { vacancy: true } } }, orderBy: { submittedAt: "desc" } });
   return (
     <div className="space-y-6">
@@ -33,18 +37,22 @@ export default async function QuestionnaireDetail({ params }: { params: Promise<
         <div>
           <Link href="/reclutamiento/cuestionarios" className="text-sm text-muted hover:text-ink">← Cuestionarios</Link>
           <h2 className="mt-1 text-lg font-semibold">{q.name}</h2>
-          <p className="max-w-3xl text-sm text-muted">{q.description}</p>
+          <p className="text-sm text-muted">Puesto: {positions.find((o) => o.value === q.positionId)?.label ?? "Cualquiera"}</p>
+          {q.description && <p className="prose-content mt-1 max-w-3xl text-sm">{q.description}</p>}
         </div>
         <div className="flex gap-2">
           {can(ctx, "recruitment:export") && (
             <ExportCsvButton filename={`resultados-${q.id}.csv`} rows={[["Candidato", "Vacante", "Puntaje", "Máximo", "Porcentaje", "Fecha"], ...responses.map((r) => [`${r.application.firstName} ${r.application.lastName}`, r.application.vacancy.title, r.totalScore.toFixed(2), r.maxScore.toFixed(2), r.percentage.toFixed(2), r.submittedAt.toISOString().slice(0, 10)])]} label="Exportar resultados" />
           )}
-          {canEdit && <FormDialog title="Editar cuestionario" triggerLabel="Editar" triggerIcon="edit" triggerVariant="secondary" action={saveQuestionnaireAction} hidden={{ id: q.id }} defaultValues={{ name: q.name, description: q.description ?? "", isActive: q.isActive }}
-            fields={[{ name: "name", label: "Nombre", required: true, full: true }, { name: "description", label: "Descripción", type: "textarea" }, { name: "isActive", label: "Activo", type: "checkbox", placeholder: "Activo" }]} />}
+          {canEdit && <FormDialog title="Editar cuestionario" triggerLabel="Editar" triggerIcon="edit" triggerVariant="secondary" action={saveQuestionnaireAction} hidden={{ id: q.id }} defaultValues={{ name: q.name, description: q.description ?? "", isActive: q.isActive, formUrl: q.formUrl ?? "", positionId: q.positionId ?? "" }}
+            fields={questionnaireFields(positions)} />}
           {canEdit && <FormDialog wide title="Nueva pregunta" triggerLabel="Nueva pregunta" action={saveQuestionAction} hidden={{ questionnaireId: q.id }} defaultValues={{ type: "SINGLE_CHOICE", weight: "1", required: true, isActive: true }} fields={QFIELDS} />}
         </div>
       </div>
-      <Section title={`Preguntas (${q.questions.filter((x) => x.isActive).length} activas de ${q.questions.length})`} flush>
+      <Section title="Enlace de Google Forms (paso 5)" info="Este es el enlace que se envía al candidato. Ábralo para revisar las respuestas en Google Forms.">
+        {q.formUrl ? <CopyField value={q.formUrl} /> : <p className="text-sm text-warning">Sin enlace. Use «Editar» para pegar el enlace de Google Forms.</p>}
+      </Section>
+      <Section title={`Preguntas con puntaje automático (${q.questions.filter((x) => x.isActive).length} activas de ${q.questions.length})`} flush>
         <ol className="divide-y divide-border">
           {q.questions.map((x, i) => (
             <li key={x.id} className={`flex flex-wrap items-start justify-between gap-3 px-5 py-3 ${x.isActive ? "" : "opacity-60"}`}>

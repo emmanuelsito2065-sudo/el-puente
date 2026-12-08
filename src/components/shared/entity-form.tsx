@@ -53,6 +53,8 @@ export interface FieldDef {
   info?: string;
   /** Solo muestra las opciones de la sucursal elegida en este otro campo, más las corporativas. */
   filterBy?: string;
+  /** Mostrar solo opciones de la misma sucursal que la opción elegida en otro campo (p. ej. quien capacita = sucursal del colaborador). */
+  sameScopeAs?: string;
   /** Aviso cuando la lista no tiene opciones (p. ej. "Aún no hay puestos" con enlace). */
   emptyHint?: { text: string; href?: string; linkLabel?: string };
   quickCreate?: QuickCreate;
@@ -95,6 +97,12 @@ export function EntityForm({ fields, action, defaultValues, hidden, submitLabel 
   const values = form.watch();
   const optionsFor = (f: FieldDef): Option[] => {
     const all = [...(f.options ?? []), ...(extra[f.name] ?? [])];
+    if (f.sameScopeAs) {
+      const other = fields.find((x) => x.name === f.sameScopeAs);
+      const chosen = String((values as Record<string, unknown>)[f.sameScopeAs] ?? "");
+      const scope = [...(other?.options ?? []), ...(extra[f.sameScopeAs] ?? [])].find((o) => o.value === chosen)?.scope;
+      return scope ? all.filter((o) => o.scope === scope && o.value !== chosen) : all;
+    }
     if (!f.filterBy) return all;
     const sel = String((values as Record<string, unknown>)[f.filterBy] ?? "");
     const branch = sel && sel !== "CORPORATE" ? sel : null;

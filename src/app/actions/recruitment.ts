@@ -4,9 +4,9 @@ import { getSetting } from "@/server/services/settings";
 import {
   vacancySchema, vacancyStatusSchema, applicationStatusSchema, screeningSchema, interviewSchema, interviewResultSchema, referenceSchema, hireSchema,
   questionnaireSchema, questionSchema, sendQuestionnaireSchema,
-  step1Schema, step2Schema, step3Schema, step10Schema, screeningDecisionSchema, formResultSchema, thankSchema, trialSchema, manualApplicationSchema,
+  privacyNoticeSchema, step1Schema, step2Schema, step3Schema, step10Schema, screeningDecisionSchema, formResultSchema, thankSchema, trialSchema, manualApplicationSchema,
 } from "@/modules/recruitment/schemas";
-import { saveRecruitmentStep, screeningDecision, recordFormResult, thankCandidate, saveTrial, addManualApplication } from "@/modules/recruitment/steps";
+import { saveRecruitmentStep, screeningDecision, recordFormResult, thankCandidate, saveTrial, addManualApplication, selectCandidate, savePrivacyNotice } from "@/modules/recruitment/steps";
 import {
   saveVacancy, setVacancyStatus, changeApplicationStatus, saveScreening, saveInterview, recordInterviewResult, saveReference, hireApplicant,
   saveQuestionnaire, saveQuestion, sendQuestionnaire,
@@ -34,3 +34,5 @@ export const formResultAction = action(formResultSchema, async (i, ctx) => recor
 export const thankCandidateAction = action(thankSchema, async (i, ctx) => thankCandidate(ctx, i));
 export const saveTrialAction = action(trialSchema, async (i, ctx) => saveTrial(ctx, i));
 export const addManualApplicationAction = action(manualApplicationSchema, async (i, ctx) => addManualApplication(ctx, i));
+export const selectCandidateAction = action(sendQuestionnaireSchema, async (i, ctx) => selectCandidate(ctx, i.id));
+export const savePrivacyNoticeAction = action(privacyNoticeSchema, async (i, ctx) => savePrivacyNotice(ctx, i.value, i.reason));

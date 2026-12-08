@@ -28,13 +28,13 @@ export default async function PublicVacancyPage({ params }: { params: Promise<{ 
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
             <span>{label("EmploymentType", v.employmentType)}</span>
             {v.schedule && <span>Horario: {v.schedule}</span>}
-            {v.showSalary && v.salaryMin && <span>Sueldo: {formatMXN(v.salaryMin)}{v.salaryMax ? ` – ${formatMXN(v.salaryMax)}` : ""}</span>}
+            {v.showSalary && v.salaryMin && <span>Sueldo: {formatMXN(v.salaryMin)}{v.salaryMax ? ` (puede llegar hasta ${formatMXN(v.salaryMax)})` : ""}</span>}
             {v.closesAt && <span>Recibimos solicitudes hasta el {formatDate(v.closesAt)}</span>}
           </div>
           <div className="mt-5 space-y-4 text-sm">
-            <div><h2 className="font-semibold">Descripción</h2><p className="prose-content mt-1">{v.description}</p></div>
-            {v.responsibilities && <div><h2 className="font-semibold">Responsabilidades</h2><p className="prose-content mt-1">{v.responsibilities}</p></div>}
+            {v.description && <div><h2 className="font-semibold">¿Qué harás?</h2><p className="prose-content mt-1">{v.description}</p></div>}
             {v.requirements && <div><h2 className="font-semibold">Requisitos</h2><p className="prose-content mt-1">{v.requirements}</p></div>}
+            {v.responsibilities && <div><h2 className="font-semibold">Te ofrecemos</h2><p className="prose-content mt-1">{v.responsibilities}</p></div>}
           </div>
         </div>
         <div className="card p-6">

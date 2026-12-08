@@ -9,7 +9,9 @@ import { db } from "@/server/db";
 import { audit } from "@/server/audit";
 import { type AuthContext, assertWriteScope } from "@/server/authz";
 import { AppError, NotFoundError } from "@/server/errors";
-import { getSetting } from "@/server/services/settings";
+import { getSetting, setSetting } from "@/server/services/settings";
+import { nextNoticeVersion } from "@/lib/privacy-template";
+import { localDateString } from "@/lib/dates";
 import { label } from "@/lib/labels";
 import type {
   step1Schema, step2Schema, step3Schema, step10Schema, screeningDecisionSchema, formResultSchema, thankSchema, trialSchema, manualApplicationSchema,
@@ -150,4 +152,25 @@ export async function addManualApplication(ctx: AuthContext, input: z.infer<type
     await audit(ctx, { action: "CREATE", entityType: "Application", entityId: a.id, branchId: v.branchId, context: "Captura manual" }, tx);
     return { id: a.id };
   });
+}
+
+/** Paso 8: elegir a la persona (queda «Seleccionada» y pasa al periodo de prueba). */
+export async function selectCandidate(ctx: AuthContext, id: string) {
+  const a = await loadApp(ctx, id, "recruitment:approve");
+  if (a.status === "REJECTED") throw new AppError("El candidato fue descartado.");
+  if (a.status === "SELECTED") return;
+  await db.$transaction(async (tx) => {
+    await moveStatus(tx, ctx, a, "SELECTED", "Elegido(a) entre los mejores (paso 8)");
+    await audit(ctx, { action: "STATUS", entityType: "Application", entityId: a.id, branchId: a.vacancy.branchId, before: { status: a.status }, after: { status: "SELECTED" }, context: "Paso 8 — elegido" }, tx);
+  });
+}
+
+/** Aviso de privacidad para candidatos: al guardarlo la versión se pone sola con la fecha (RC10). */
+export async function savePrivacyNotice(ctx: AuthContext, text: string, reason: string | null) {
+  if (/\[[A-ZÁÉÍÓÚÑ ,./()-]{4,}\]/.test(text)) throw new AppError("Aún hay espacios por llenar entre [CORCHETES]. Complételos antes de guardar.", 400, { value: ["Llene los datos entre corchetes"] });
+  const current = await getSetting(ctx.orgId, "recruitment.privacyNoticeVersion");
+  const version = nextNoticeVersion(typeof current === "string" ? current : null, localDateString(new Date()));
+  await setSetting(ctx, { key: "recruitment.privacyNotice", value: text, branchId: null, reason: reason ?? undefined });
+  await setSetting(ctx, { key: "recruitment.privacyNoticeVersion", value: version, branchId: null, reason: "Versión automática por fecha" });
+  return { version };
 }

@@ -6,7 +6,9 @@ import { DataTable, EmptyState, StatusBadge, listParams } from "@/components/sha
 import { FormDialog } from "@/components/shared/dialogs";
 import { ListFilters } from "@/components/shared/filters";
 import { saveVacancyAction } from "@/app/actions/recruitment";
-import { branchOptions, branchNameMap, departmentOptions, positionOptions, userOptions, defaultBranchValue } from "@/server/services/lookups";
+import Link from "next/link";
+import { branchOptions, branchNameMap, departmentOptions, userOptions, defaultBranchValue } from "@/server/services/lookups";
+import { getSetting } from "@/server/services/settings";
 import { options } from "@/lib/labels";
 import { formatDate } from "@/lib/dates";
 import { vacancyFields } from "./fields";
@@ -18,17 +20,24 @@ export default async function VacanciesPage({ searchParams }: { searchParams: Pr
   const p = listParams(await searchParams);
   const st = p.get("estado");
   const where = { organizationId: ctx.orgId, ...branchScope(ctx, "recruitment:view"), ...(st ? { status: st as "PUBLISHED" } : {}), ...(p.q ? { title: { contains: p.q, mode: "insensitive" as const } } : {}) };
-  const [rows, bopts, bmap, dopts, popts, uopts, qs] = await Promise.all([
+  const [rows, bopts, bmap, dopts, uopts, notice] = await Promise.all([
     db.jobVacancy.findMany({ where, orderBy: { createdAt: "desc" }, include: { _count: { select: { applications: true } } } }),
-    branchOptions(ctx, "recruitment:create"), branchNameMap(ctx.orgId), departmentOptions(ctx.orgId), positionOptions(ctx.orgId), userOptions(ctx),
-    db.questionnaire.findMany({ where: { organizationId: ctx.orgId, isActive: true } }),
+    branchOptions(ctx, "recruitment:create"), branchNameMap(ctx.orgId), departmentOptions(ctx.orgId), userOptions(ctx),
+    getSetting(ctx.orgId, "recruitment.privacyNotice"),
   ]);
   return (
+    <div className="space-y-4">
+    {!notice && (
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-warning">
+        <span><strong>Falta el aviso de privacidad para candidatos.</strong> Sin él no se pueden publicar vacantes ni guardar solicitudes.</span>
+        <Link href="/reclutamiento/aviso" className="rounded-md bg-white px-3 py-1.5 font-medium text-ink shadow-sm hover:bg-canvas">Registrar aviso</Link>
+      </div>
+    )}
     <Card>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
-        <p className="text-sm text-muted">Cada vacante publicada genera un enlace público para recibir solicitudes sin necesidad de cuenta.</p>
+        <p className="text-sm text-muted">Paso 0: cree la vacante con sus datos básicos. Después siga «Reclutamiento 10 pasos» para describirla, publicarla y elegir a la persona.</p>
         {can(ctx, "recruitment:create") && (
-          <FormDialog wide title="Nueva vacante" triggerLabel="Nueva vacante" action={saveVacancyAction} redirectTo="/reclutamiento/vacantes/" redirectWithId
+          <FormDialog wide title="Nueva vacante" triggerLabel="Nueva vacante" action={saveVacancyAction} redirectTo="/reclutamiento/pasos?vacante=" redirectWithId
             defaultValues={{ branchId: defaultBranchValue(ctx, "recruitment:create", false), employmentType: "FULL_TIME", openings: "1" }}
             fields={vacancyFields({ branches: bopts, departments: dopts, users: uopts })} />
         )}
@@ -36,7 +45,7 @@ export default async function VacanciesPage({ searchParams }: { searchParams: Pr
       <ListFilters filters={[{ name: "q", label: "Buscar vacante", type: "search" }, { name: "estado", label: "Estado", type: "select", options: options("VacancyStatus") }]} />
       <DataTable
         rows={rows}
-        rowHref={(v) => `/reclutamiento/vacantes/${v.id}`}
+        rowHref={(v) => `/reclutamiento/pasos?vacante=${v.id}`}
         empty={<EmptyState title="No hay vacantes" description="Defina una vacante con su descripción, requisitos y perfil para iniciar un proceso de selección." />}
         columns={[
           { key: "t", header: "Vacante", cell: (v) => v.title },
@@ -49,5 +58,6 @@ export default async function VacanciesPage({ searchParams }: { searchParams: Pr
         ]}
       />
     </Card>
+    </div>
   );
 }

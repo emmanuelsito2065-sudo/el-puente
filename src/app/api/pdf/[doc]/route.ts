@@ -6,7 +6,7 @@ import { renderReport } from "@/server/pdf/render";
 import {
   identityReport, objectiveReport, objectivesReport, overviewReport, pestelReport, plansReport, risksReport, strategicPlanReport, swotReport,
 } from "@/modules/reports/strategy";
-import { jobPosterReport, orgChartReport, positionDescriptionReport } from "@/modules/reports/people";
+import { trainingReport, jobPosterReport, orgChartReport, positionDescriptionReport } from "@/modules/reports/people";
 import type { AuthContext } from "@/server/authz";
 import type { Report } from "@/modules/reports/types";
 
@@ -26,6 +26,7 @@ const LOADERS: Record<string, { needsId: boolean; load: Loader }> = {
   "plan-estrategico": { needsId: false, load: (c) => strategicPlanReport(c) },
   // Sección 2 (Personas)
   organigrama: { needsId: false, load: (c) => orgChartReport(c) },
+  capacitacion: { needsId: true, load: (c, id, _q, r) => trainingReport(c, id, r) },
   "cartel-vacante": { needsId: true, load: (c, id) => jobPosterReport(c, id) },
   "descripcion-puesto": { needsId: false, load: (c, _id, q, r) => positionDescriptionReport(c, q, r) },
 };

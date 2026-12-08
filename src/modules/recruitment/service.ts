@@ -293,10 +293,13 @@ export async function hireApplicant(ctx: AuthContext, input: z.infer<typeof hire
 
 export async function saveQuestionnaire(ctx: AuthContext, input: z.infer<typeof questionnaireSchema>) {
   authorize(ctx, "recruitment:edit", null, "Los cuestionarios son configuración corporativa.");
+  if (input.positionId && !(await db.position.findFirst({ where: { id: input.positionId, organizationId: ctx.orgId } }))) throw new AppError("Puesto inválido.");
+  if (input.id && !(await db.questionnaire.findFirst({ where: { id: input.id, organizationId: ctx.orgId } }))) throw new NotFoundError();
+  const data = { name: input.name, description: input.description, isActive: input.isActive, formUrl: input.formUrl, positionId: input.positionId };
   return db.$transaction(async (tx) => {
     const q = input.id
-      ? await tx.questionnaire.update({ where: { id: input.id }, data: { name: input.name, description: input.description, isActive: input.isActive } })
-      : await tx.questionnaire.create({ data: { organizationId: ctx.orgId, name: input.name, description: input.description, isActive: input.isActive } });
+      ? await tx.questionnaire.update({ where: { id: input.id }, data })
+      : await tx.questionnaire.create({ data: { organizationId: ctx.orgId, ...data } });
     await audit(ctx, { action: input.id ? "UPDATE" : "CREATE", entityType: "Questionnaire", entityId: q.id, after: { name: q.name, isActive: q.isActive } }, tx);
     return { id: q.id };
   });

@@ -8,7 +8,7 @@ import { FormDialog, ConfirmAction } from "@/components/shared/dialogs";
 import { HistoryPanel } from "@/components/shared/history";
 import { CopyField } from "@/components/shared/copy-field";
 import { saveVacancyAction, setVacancyStatusAction } from "@/app/actions/recruitment";
-import { branchOptions, branchNameMap, departmentOptions, positionOptions, userOptions, userNameMap } from "@/server/services/lookups";
+import { branchOptions, branchNameMap, departmentOptions, userOptions, userNameMap } from "@/server/services/lookups";
 import { formatDate } from "@/lib/dates";
 import { formatMXN } from "@/lib/money";
 import { label } from "@/lib/labels";
@@ -18,11 +18,10 @@ import { vacancyFields } from "../../fields";
 export default async function VacancyDetail({ params }: { params: Promise<{ id: string }> }) {
   const ctx = await requirePage("recruitment:view");
   const { id } = await params;
-  const v = await db.jobVacancy.findFirst({ where: { id, organizationId: ctx.orgId }, include: { questionnaire: true, applications: { orderBy: { createdAt: "desc" }, include: { responses: { select: { percentage: true } } } } } });
+  const v = await db.jobVacancy.findFirst({ where: { id, organizationId: ctx.orgId }, include: { applications: { orderBy: { createdAt: "desc" }, include: { responses: { select: { percentage: true } } } } } });
   if (!v || !can(ctx, "recruitment:view", v.branchId)) notFound();
-  const [bopts, bmap, dopts, popts, uopts, umap, qs] = await Promise.all([
-    branchOptions(ctx, "recruitment:edit"), branchNameMap(ctx.orgId), departmentOptions(ctx.orgId), positionOptions(ctx.orgId), userOptions(ctx), userNameMap(ctx.orgId),
-    db.questionnaire.findMany({ where: { organizationId: ctx.orgId, isActive: true } }),
+  const [bopts, bmap, dopts, uopts, umap] = await Promise.all([
+    branchOptions(ctx, "recruitment:edit"), branchNameMap(ctx.orgId), departmentOptions(ctx.orgId), userOptions(ctx), userNameMap(ctx.orgId),
   ]);
   const canEdit = can(ctx, "recruitment:edit", v.branchId);
   const fields = vacancyFields({ branches: bopts, departments: dopts, users: uopts });
@@ -66,16 +65,15 @@ export default async function VacancyDetail({ params }: { params: Promise<{ id: 
           ]} />
       </Section>
       <div className="grid gap-6 lg:grid-cols-3">
-        <Section className="lg:col-span-2" title="Descripción del puesto">
+        <Section className="lg:col-span-2" title="Descripción y perfil" description="Se escriben en los pasos 1 y 2 de «Reclutamiento 10 pasos»." actions={<Link href={`/reclutamiento/pasos?vacante=${v.id}`} className="text-sm text-brand hover:underline">Ir a los 10 pasos →</Link>}>
           <DetailList items={[
             { label: "Horario", value: v.schedule }, { label: "Cierre", value: formatDate(v.closesAt) },
-            { label: "Rango de sueldo", value: v.salaryMin ? `${formatMXN(v.salaryMin)}${v.salaryMax ? ` – ${formatMXN(v.salaryMax)}` : ""}${v.showSalary ? " (visible)" : " (no visible)"}` : null },
+            { label: "Sueldo inicial – máximo posible", value: v.salaryMin ? `${formatMXN(v.salaryMin)}${v.salaryMax ? ` – ${formatMXN(v.salaryMax)}` : ""}${v.showSalary ? " (visible)" : " (no visible)"}` : null },
             { label: "Responsable del proceso", value: v.ownerUserId ? umap.get(v.ownerUserId) : null },
-            { label: "Cuestionario", value: v.questionnaire?.name ?? "Predeterminado" },
             { label: "Descripción", value: <span className="prose-content">{v.description}</span>, full: true },
-            { label: "Responsabilidades", value: <span className="prose-content">{v.responsibilities}</span>, full: true },
+            { label: "Qué ofrecemos", value: <span className="prose-content">{v.responsibilities}</span>, full: true },
             { label: "Requisitos", value: <span className="prose-content">{v.requirements}</span>, full: true },
-            { label: "Perfil del candidato", value: <span className="prose-content">{v.candidateProfile}</span>, full: true },
+            { label: "Perfil ideal", value: <span className="prose-content">{v.candidateProfile}</span>, full: true },
           ]} />
         </Section>
         <Section title="Historial"><HistoryPanel entityType="JobVacancy" entityId={v.id} orgId={ctx.orgId} /></Section>

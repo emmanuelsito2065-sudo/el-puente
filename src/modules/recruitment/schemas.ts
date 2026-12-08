@@ -86,7 +86,14 @@ export const hireSchema = z.object({
   payPeriod: z.enum(["DAILY", "WEEKLY", "BIWEEKLY", "MONTHLY"]).optional().nullable().or(z.literal("").transform(() => null)),
 });
 
-export const questionnaireSchema = z.object({ id: z.string().optional(), name: reqStr("El nombre", 150), description: optStr(2000), isActive: boolish });
+export const questionnaireSchema = z.object({
+  id: z.string().optional(), name: reqStr("El nombre", 150), description: optStr(2000), isActive: boolish,
+  /** Enlace del Google Forms que se envía al candidato en el paso 5. */
+  formUrl: z.string().trim().max(1000).optional().nullable()
+    .refine((v) => !v || /^https:\/\/(docs\.google\.com\/forms\/|forms\.gle\/)\S+$/i.test(v), "Pegue el enlace de Google Forms (empieza con https://forms.gle/ o https://docs.google.com/forms/).")
+    .transform((v) => (v ? v : null)),
+  positionId: optId,
+});
 
 export const questionSchema = z.object({
   id: z.string().optional(),
@@ -148,3 +155,5 @@ export const manualApplicationSchema = z.object({
   consent: z.union([z.boolean(), z.string()]).transform((v) => v === true || v === "true" || v === "on")
     .refine((v) => v, "Confirme que el candidato conoce y acepta el aviso de privacidad."),
 });
+
+export const privacyNoticeSchema = z.object({ value: z.string().trim().min(200, "El aviso es demasiado corto.").max(30000), reason: optStr(500) });
