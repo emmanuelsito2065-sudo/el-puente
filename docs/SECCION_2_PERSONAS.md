@@ -146,6 +146,27 @@ Al propietario NO le gusta cómo está hoy. Hay "una desorganización muy fuerte
   - **uno general para la administración** con todos.
 - **H5.** Revisar que en **cada turno haya al menos 2 personas**; ver diferencias y cambios.
 
-**Propuesta de Claude (pendiente de aprobación y de datos del propietario):** ver mensaje del chat.
+**Datos del propietario:**
+- **Sucursal principal:** abre **6:30 am**, cierra **7:00 pm**. Otra sucursal: aún no se sabe → **horario de apertura
+  y cierre editable por sucursal**.
+- **Mínimo de personal:** **2 cajeras en la mañana (antes de las 12:00)** y **2 en la tarde**. La tienda **nunca debe
+  quedar con menos de 1**; idealmente siempre 2, porque otros reparten pedidos, entregan, reciben y rellenan áreas.
+  Ejemplo de problema: si todos entran a las 11 am, toda la mañana queda vacía.
+- Ejemplo de turno partido: entra 6:30, sale 10:30, regresa 3:00 pm, sale 7:00 pm.
+- No solo marcar en rojo: la app debe **ayudar a acomodar** (fácil de llenar), con **ⓘ de información** en todo.
+- Hoja individual **muy sencilla** de entender para el colaborador.
+- Dijo "lo más importante son los hombres aquí" → **pendiente aclarar** (¿hombres o "los horarios"?).
+
+**Propuesta de Claude H1–H5 (aprobación pendiente):**
+- Plantillas de horario (incluye turno partido con 2 bloques) con color.
+- Tabla semanal tipo primaria (colaborador × Lun–Dom), clic en recuadro para cambiar horario o poner "Descanso";
+  "Copiar a la siguiente semana".
+- **Barra de cobertura por hora** (cada 30 min de apertura a cierre) que muestra cuántas personas hay; mínimos
+  configurables por sucursal y por rol (cajeras: 2 mañana / 2 tarde; total: nunca < 1, ideal 2). Rojo/amarillo/verde
+  + mensaje claro ("Martes 6:30–11:00: 0 cajeras") **y sugerencia** de quién está libre para cubrir (de descanso no).
+- Rol de cada colaborador sale de su puesto (Organización): cajera, repartidor, etc.
+- PDF individual (logo, nombre, puesto, sucursal, semana, tabla Lun–Dom, descanso resaltado, firma "Recibí") y
+  PDF general horizontal con el conteo por turno.
+- Historial de cambios (quién, qué, cuándo). Todo por sucursal, nunca mezclado.
 ## 2.5 Responsabilidades — pendiente de revisión
 ## 2.6 Desempeño y bonos — pendiente de revisión
