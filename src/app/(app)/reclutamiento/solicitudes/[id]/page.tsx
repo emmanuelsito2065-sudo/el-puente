@@ -137,7 +137,7 @@ export default async function ApplicationDetail({ params }: { params: Promise<{ 
             {a.screeningPassed != null ? (
               <p className="text-sm"><Badge tone={a.screeningPassed ? "positive" : "negative"}>{a.screeningPassed ? "Pasa el filtro" : "No pasa el filtro"}</Badge> {a.screeningNotes && <span className="ml-1 text-muted">{a.screeningNotes}</span>}</p>
             ) : <p className="text-sm text-muted">Sin revisar.</p>}
-            {canEdit && !closed && (
+            {canEdit && !closed && a.formResult == null && (
               <div className="mt-3 flex flex-wrap gap-2">
                 <FormDialog title="Pasa el primer filtro" triggerLabel="Pasa" triggerIcon="none" triggerSize="sm" columns={1} action={screeningDecisionAction} hidden={{ id: a.id, passed: "yes" }} defaultValues={{ screeningNotes: a.screeningNotes ?? "" }}
                   fields={[{ name: "screeningNotes", label: "Notas (opcional)", type: "textarea", rows: 3, placeholder: "Qué le gustó del perfil." }]} />

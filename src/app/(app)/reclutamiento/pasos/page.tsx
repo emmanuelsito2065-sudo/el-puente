@@ -58,7 +58,7 @@ export default async function RecruitmentStepsPage({ searchParams }: { searchPar
   });
   const bmap = await branchNameMap(ctx.orgId);
   const selectedId = sp.vacante && vacancies.some((x) => x.id === sp.vacante) ? sp.vacante : vacancies[0]?.id;
-  const filters = <ListFilters filters={[{ name: "vacante", label: "Vacante", type: "select", options: vacancies.map((x) => ({ value: x.id, label: `${x.title} — ${bmap.get(x.branchId) ?? ""} (${label("VacancyStatus", x.status)})` })) }]} />;
+  const filters = <ListFilters filters={[{ name: "vacante", label: "Vacante", type: "select", allLabel: "Vacante más reciente", options: vacancies.map((x) => ({ value: x.id, label: `${x.title} — ${bmap.get(x.branchId) ?? ""} (${label("VacancyStatus", x.status)})` })) }]} />;
   if (!selectedId) {
     return <Card><EmptyState title="Primero cree una vacante" description="En la pestaña «Vacantes» use «Nueva vacante». Después regrese aquí para seguir los 10 pasos." /></Card>;
   }
