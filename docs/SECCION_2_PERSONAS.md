@@ -56,6 +56,8 @@ Regla permanente: las sucursales nunca mezclan información (pantallas, organigr
   prestador de servicios, practicante). **Se queda igual** (confirmado).
 - **RC3. Horario:** se queda en la vacante y se escribe aquí (texto libre: días y horas). No se toma de otro módulo:
   Reclutamiento es el punto de partida antes de contratar y de aquí se desglosa lo demás.
+- **RC4. Nombres del sueldo:** "Sueldo mínimo" → **"Sueldo inicial"** (lo que gana al entrar);
+  "Sueldo máximo" → **"Sueldo máximo posible"** (hasta dónde puede llegar si crece en la empresa). Con ⓘ explicándolo.
 ## 2.4 Horarios — pendiente de revisión
 ## 2.5 Responsabilidades — pendiente de revisión
 ## 2.6 Desempeño y bonos — pendiente de revisión
