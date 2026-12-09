@@ -35,7 +35,7 @@ export function FormDialog({
 
 /** Acción con confirmación explícita (archivar, aprobar, rechazar, revertir...). */
 export function ConfirmAction({
-  action, payload, label, title, message, confirmLabel = "Confirmar", variant = "secondary", size = "sm", reason, reasonRequired, reasonLabel = "Motivo", icon, redirectTo,
+  action, payload, label, title, message, confirmLabel = "Confirmar", variant = "secondary", size = "sm", reason, reasonRequired, reasonLabel = "Motivo", icon, redirectTo, redirectWithId,
 }: {
   action: ServerAction;
   payload: Record<string, unknown>;
@@ -50,6 +50,8 @@ export function ConfirmAction({
   reasonLabel?: string;
   icon?: React.ReactNode;
   redirectTo?: string;
+  /** Agrega al final de redirectTo el id que devuelve la acción. */
+  redirectWithId?: boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
@@ -70,7 +72,8 @@ export function ConfirmAction({
     toast.success(res.message ?? "Operación realizada.");
     setOpen(false);
     setText("");
-    if (redirectTo) router.push(redirectTo);
+    const newId = (res as { data?: { id?: string } }).data?.id;
+    if (redirectTo) router.push(redirectWithId && newId ? `${redirectTo}${newId}` : redirectTo);
     else router.refresh();
   }
   return (

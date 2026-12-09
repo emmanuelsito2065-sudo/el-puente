@@ -4,7 +4,8 @@ import { db } from "@/server/db";
 import { Badge } from "@/components/ui";
 import { Section } from "@/components/shared/page";
 import { FormDialog, ConfirmAction } from "@/components/shared/dialogs";
-import { saveTemplateAction, saveCriterionAction, deleteCriterionAction } from "@/app/actions/performance";
+import { saveTemplateAction, saveCriterionAction, deleteCriterionAction, createPositionTemplateAction } from "@/app/actions/performance";
+import { SCALE } from "@/lib/performance";
 import { positionOptions } from "@/server/services/lookups";
 
 export const metadata = { title: "Plantillas de evaluación" };
@@ -23,7 +24,19 @@ export default async function TemplatesPage() {
   const cFields = [{ name: "name", label: "Criterio", required: true }, { name: "weight", label: "Ponderación", required: true }, { name: "description", label: "Descripción / qué se evalúa", type: "textarea" as const }];
   return (
     <div className="space-y-6">
-      {edit && <div className="flex justify-end"><FormDialog title="Nueva plantilla" triggerLabel="Nueva plantilla" action={saveTemplateAction} fields={tFields} defaultValues={{ isActive: true }} /></div>}
+      <Section title="Cómo se califica" info="La misma escala para todos los criterios. Cada criterio puede explicar qué significa el 1, el 3 y el 5 en su caso.">
+        <div className="grid gap-3 text-sm sm:grid-cols-5">
+          {([1, 2, 3, 4, 5] as const).map((n) => <div key={n} className="rounded-lg border border-border p-3"><p className="text-lg font-semibold">{n}</p><p className="font-medium">{SCALE[n].name}</p><p className="text-xs text-muted">{SCALE[n].meaning}</p></div>)}
+        </div>
+      </Section>
+      {edit && (
+        <div className="flex flex-wrap justify-end gap-2">
+          <FormDialog title="Plantilla para un puesto" triggerLabel="Crear plantilla para un puesto" action={createPositionTemplateAction}
+            description="Se crea con 5 criterios generales (puntualidad, trato al cliente, trabajo en equipo, orden y limpieza, procedimientos) y un criterio por cada responsabilidad del puesto. Después puede ajustarla."
+            fields={[{ name: "positionId", label: "Puesto", type: "select", options: popts, required: true, full: true, info: "Las responsabilidades se toman de Organización › Descripción de puestos." }]} />
+          <FormDialog title="Nueva plantilla" triggerLabel="Plantilla en blanco" triggerVariant="secondary" action={saveTemplateAction} fields={tFields} defaultValues={{ isActive: true }} />
+        </div>
+      )}
       {templates.map((t) => (
         <Section key={t.id} title={t.name} description={`${t.description ?? ""} · ${t._count.evaluations} evaluación(es)`}
           actions={edit ? (
@@ -36,7 +49,7 @@ export default async function TemplatesPage() {
           <ul className="divide-y divide-border">
             {t.criteria.map((c) => (
               <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-2.5">
-                <div><p className="text-sm">{c.name} <span className="text-xs text-muted">· peso {c.weight.toString()}</span></p>{c.description && <p className="text-xs text-muted">{c.description}</p>}</div>
+                <div><p className="text-sm"><Badge tone={c.isGeneral ? "neutral" : "info"}>{c.isGeneral ? "General" : "Del puesto"}</Badge> {c.name} <span className="text-xs text-muted">· peso {c.weight.toString()}</span></p>{c.description && <p className="text-xs text-muted">{c.description}</p>}</div>
                 {edit && (
                   <div className="flex gap-1">
                     <FormDialog title="Editar criterio" triggerLabel="Editar" triggerIcon="none" triggerVariant="ghost" triggerSize="sm" action={saveCriterionAction} hidden={{ id: c.id, templateId: t.id }} fields={cFields} defaultValues={{ name: c.name, weight: c.weight.toString(), description: c.description ?? "" }} columns={1} />

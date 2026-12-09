@@ -15,7 +15,7 @@ import { label } from "@/lib/labels";
 import { baseMeta, recordScope, slug } from "./strategy";
 import { branchPlan, loadBranchPlan, mondayOfDate, WEEKDAYS, WEEKDAYS_SHORT, type PlanCell } from "@/modules/schedules/plan";
 import { DEFAULT_OPEN, DEFAULT_CLOSE } from "@/lib/coverage";
-import type { TrainingData, JobPosterData, OrgChartPdfNode, PositionDescriptionData, Report, ScheduleCell, ScheduleIndividualData, ScheduleGeneralData } from "./types";
+import type { TrainingData, JobPosterData, OrgChartPdfNode, PositionDescriptionData, Report, ScheduleCell, ScheduleIndividualData, ScheduleGeneralData, ResponsibilitiesData } from "./types";
 import { formatMXN } from "@/lib/money";
 import { canViewPlan } from "@/modules/training/service";
 
@@ -231,4 +231,34 @@ export async function scheduleGeneralReport(ctx: AuthContext, q: URLSearchParams
     orientation: "landscape",
   });
   return { kind: "schedule-general", data, meta };
+}
+
+// ------------------------------------------------------------------ Responsabilidades
+
+
+/** «Mis responsabilidades»: lo que debe hacer el colaborador según su puesto, para firmar de recibido. */
+export async function responsibilitiesReport(ctx: AuthContext, employeeId: string, receipt: boolean): Promise<Report> {
+  const emp = await db.employee.findFirst({
+    where: { id: employeeId, organizationId: ctx.orgId },
+    include: { manager: true, position: { include: { reportsTo: true, responsibilities: { orderBy: { sortOrder: "asc" } } } } },
+  });
+  if (!emp) throw new NotFoundError();
+  const own = ctx.user.employeeId === emp.id;
+  if (!own && !can(ctx, "structure:view", emp.branchId) && !can(ctx, "hr:view", emp.branchId)) throw new ForbiddenError();
+  if (!emp.position) throw new AppError("Esta persona no tiene puesto asignado. Asígnele un puesto en Recursos humanos.");
+  const procs = await db.procedure.findMany({ where: { organizationId: ctx.orgId, status: "APPROVED", positionId: emp.position.id, OR: [{ branchId: null }, { branchId: emp.branchId }] }, select: { code: true, title: true }, orderBy: { code: "asc" } });
+  const bmap = await branchNameMap(ctx.orgId);
+  const branch = bmap.get(emp.branchId) ?? "";
+  const r = emp.position.responsibilities;
+  const data: ResponsibilitiesData = {
+    person: { name: fullName(emp), position: emp.position.title, branch, boss: emp.manager ? fullName(emp.manager) : emp.position.reportsTo?.title ?? null },
+    groups: FREQ_ORDER.filter((f) => r.some((x) => x.frequency === f)).map((f) => ({ frequency: label("Frequency", f), items: r.filter((x) => x.frequency === f).map((x) => ({ description: x.description, evidence: x.evidence })) })),
+    procedures: procs.map((p) => `${p.code} · ${p.title}`),
+  };
+  const meta = await baseMeta(ctx, "Mis responsabilidades", emp.branchId, branch, {
+    subtitle: `${fullName(emp)} — ${emp.position.title}`,
+    receipt: receipt ? { title: "Recibí y conozco mis responsabilidades (colaborador)", name: fullName(emp), note: "Recibí la lista de responsabilidades de mi puesto y los procedimientos que debo seguir." } : undefined,
+  });
+  meta.fileName = `responsabilidades-${slug(fullName(emp))}.pdf`;
+  return { kind: "responsibilities", data, meta };
 }

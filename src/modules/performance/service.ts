@@ -15,6 +15,7 @@ import { parseBranchField } from "@/server/services/lookups";
 import { createTransaction } from "@/modules/finance/service";
 import { parseDateOnly } from "@/lib/dates";
 import { weightedScore, computeBonus } from "@/lib/performance";
+import { notifySelfSubmitted } from "./development";
 import { dec, toMoneyString } from "@/lib/money";
 import type { templateSchema, criterionSchema, evaluationSchema, evaluationScoresSchema, bonusPlanSchema, bonusRuleSchema, bonusAwardSchema, awardDecisionSchema } from "./schemas";
 
@@ -62,7 +63,7 @@ export async function createEvaluation(ctx: AuthContext, input: z.infer<typeof e
   if (!t.criteria.length) throw new AppError("La plantilla no tiene criterios.");
   if (parseDateOnly(input.periodEnd) < parseDateOnly(input.periodStart)) throw new AppError("El periodo es inválido.");
   return db.$transaction(async (tx) => {
-    const e = await tx.evaluation.create({ data: { employeeId: emp.id, templateId: t.id, evaluatorUserId: ctx.user.id, periodStart: parseDateOnly(input.periodStart), periodEnd: parseDateOnly(input.periodEnd) } });
+    const e = await tx.evaluation.create({ data: { kind: "MANAGER", employeeId: emp.id, templateId: t.id, evaluatorUserId: ctx.user.id, periodStart: parseDateOnly(input.periodStart), periodEnd: parseDateOnly(input.periodEnd) } });
     await audit(ctx, { action: "CREATE", entityType: "Evaluation", entityId: e.id, branchId: emp.branchId, after: { employeeId: emp.id, template: t.name } }, tx);
     return { id: e.id };
   });
@@ -71,9 +72,15 @@ export async function createEvaluation(ctx: AuthContext, input: z.infer<typeof e
 export async function saveEvaluationScores(ctx: AuthContext, input: z.infer<typeof evaluationScoresSchema>) {
   const e = await db.evaluation.findFirst({ where: { id: input.id, employee: { organizationId: ctx.orgId } }, include: { employee: { include: { user: true } }, template: { include: { criteria: true } } } });
   if (!e) throw new NotFoundError();
-  assertWriteScope(ctx, "performance:edit", e.employee.branchId);
+  const isSelfEval = e.kind === "SELF";
+  if (isSelfEval) {
+    // Autoevaluación: solo la propia persona la llena.
+    if (ctx.user.employeeId !== e.employeeId || e.evaluatorUserId !== ctx.user.id) throw new ForbiddenError("Solo la persona evaluada puede llenar su autoevaluación.");
+  } else {
+    assertWriteScope(ctx, "performance:edit", e.employee.branchId);
+    if (e.evaluatorUserId !== ctx.user.id && !can(ctx, "performance:approve", e.employee.branchId)) throw new ForbiddenError("Solo el evaluador asignado puede capturar la evaluación.");
+  }
   if (e.status !== "DRAFT") throw new AppError("La evaluación ya fue enviada.");
-  if (e.evaluatorUserId !== ctx.user.id && !can(ctx, "performance:approve", e.employee.branchId)) throw new ForbiddenError("Solo el evaluador asignado puede capturar la evaluación.");
   const valid = new Set(e.template.criteria.map((c) => c.id));
   const entries = Object.entries(input.scores).filter(([k, v]) => valid.has(k) && v !== "" && v !== "NA");
   for (const [, v] of entries) if (!/^[1-5](\.\d{1,2})?$/.test(v) || dec(v).gt(5)) throw new AppError("Las calificaciones deben estar entre 1 y 5.");
@@ -86,7 +93,8 @@ export async function saveEvaluationScores(ctx: AuthContext, input: z.infer<type
       where: { id: e.id },
       data: { overallScore: overall?.toFixed(2) ?? null, strengths: input.strengths, improvements: input.improvements, improvementPlan: input.improvementPlan, ...(input.submit ? { status: "SUBMITTED", submittedAt: new Date() } : {}) },
     });
-    if (input.submit) {
+    if (input.submit && isSelfEval) await notifySelfSubmitted(ctx, e, tx);
+    if (input.submit && !isSelfEval) {
       await tx.employeeHistory.create({ data: { employeeId: e.employeeId, type: "EVALUATION", effectiveDate: e.periodEnd, description: `Evaluación «${e.template.name}»: ${overall!.toFixed(2)} / 5`, data: { evaluationId: e.id }, createdById: ctx.user.id } });
       await notify(ctx.orgId, [e.employee.user?.id], { type: "EVALUATION", title: "Tiene una evaluación de desempeño para revisar", link: `/desempeno/evaluaciones/${e.id}` }, tx);
     }

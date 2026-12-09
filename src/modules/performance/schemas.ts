@@ -40,3 +40,6 @@ export const bonusAwardSchema = z.object({
 });
 
 export const awardDecisionSchema = z.object({ id: z.string().min(1), decision: z.enum(["SUBMIT", "APPROVE", "REJECT", "PAY"]), reason: z.string().optional(), accountId: z.string().optional() });
+
+export const positionTemplateSchema = z.object({ positionId: reqId("Elija el puesto.") });
+export const selfEvaluationSchema = z.object({ id: z.string().min(1) });

@@ -9,6 +9,7 @@ import { HistoryPanel } from "@/components/shared/history";
 import { saveBonusPlanAction, saveBonusRuleAction, calculateAwardAction, decideAwardAction } from "@/app/actions/performance";
 import { branchOptions, branchNameMap, branchLabel, employeeOptions, userNameMap } from "@/server/services/lookups";
 import { formatDate } from "@/lib/dates";
+import { scaleName } from "@/lib/performance";
 import { formatMXN } from "@/lib/money";
 import { fullName } from "@/lib/utils";
 import { formValues } from "@/lib/form-values";
@@ -35,6 +36,10 @@ export default async function BonusPlanDetail({ params }: { params: Promise<{ id
     { name: "finalAmount", label: "Monto final (opcional)", type: "money" as const, help: "Déjelo vacío para usar el monto calculado. Si lo modifica, justifique en notas." },
     { name: "notes", label: "Notas", type: "textarea" as const },
   ];
+  // Desempeño junto al bono: la última evaluación del jefe ya enviada de cada persona.
+  const evals = await db.evaluation.findMany({ where: { employeeId: { in: p.awards.map((a) => a.employeeId) }, kind: "MANAGER", status: { not: "DRAFT" } }, orderBy: { periodEnd: "desc" }, select: { id: true, employeeId: true, overallScore: true } });
+  const lastEval = new Map<string, (typeof evals)[number]>();
+  for (const ev of evals) if (!lastEval.has(ev.employeeId)) lastEval.set(ev.employeeId, ev);
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -59,6 +64,13 @@ export default async function BonusPlanDetail({ params }: { params: Promise<{ id
         actions={p.status === "ACTIVE" && p.rules.length > 0 && can(ctx, "bonuses:create") ? <FormDialog wide title="Calcular bono" triggerLabel="Calcular bono" triggerSize="sm" action={calculateAwardAction} hidden={{ planId: p.id }} fields={awardFields} /> : null}>
         <DataTable rows={p.awards} empty={<EmptyState title="Sin bonos calculados" description={p.status !== "ACTIVE" ? "Active el plan para calcular bonos." : undefined} />} columns={[
           { key: "e", header: "Empleado", cell: (a) => fullName(a.employee) },
+          {
+            key: "ev", header: "Última evaluación", cell: (a) => {
+              const ev = lastEval.get(a.employeeId);
+              if (!can(ctx, "performance:view", a.employee.branchId)) return <span className="text-muted">—</span>;
+              return ev?.overallScore ? <Link href={`/desempeno/evaluaciones/${ev.id}`} className="hover:underline">{ev.overallScore.toFixed(2)} / 5 <span className="text-xs text-muted">{scaleName(ev.overallScore.toString())}</span></Link> : <span className="text-xs text-muted">Sin evaluación</span>;
+            },
+          },
           { key: "c", header: "Cumplimiento", align: "right", cell: (a) => `${a.achievementPct.toFixed(1)}%` },
           { key: "k", header: "Calculado", align: "right", cell: (a) => formatMXN(a.calculatedAmount) },
           { key: "f", header: "Final", align: "right", cell: (a) => <strong>{formatMXN(a.finalAmount)}</strong> },
