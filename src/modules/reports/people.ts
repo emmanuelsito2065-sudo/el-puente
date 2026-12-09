@@ -9,11 +9,13 @@ import { AppError, ForbiddenError, NotFoundError } from "@/server/errors";
 import { branchNameMap } from "@/server/services/lookups";
 import { buildOrgChart, type OrgNode } from "@/modules/structure/service";
 import { readEmployeePhoto } from "@/modules/hr/photo";
-import { formatDate } from "@/lib/dates";
+import { formatDate, addDays } from "@/lib/dates";
 import { fullName } from "@/lib/utils";
 import { label } from "@/lib/labels";
-import { baseMeta, recordScope } from "./strategy";
-import type { TrainingData, JobPosterData, OrgChartPdfNode, PositionDescriptionData, Report } from "./types";
+import { baseMeta, recordScope, slug } from "./strategy";
+import { branchPlan, loadBranchPlan, mondayOfDate, WEEKDAYS, WEEKDAYS_SHORT, type PlanCell } from "@/modules/schedules/plan";
+import { DEFAULT_OPEN, DEFAULT_CLOSE } from "@/lib/coverage";
+import type { TrainingData, JobPosterData, OrgChartPdfNode, PositionDescriptionData, Report, ScheduleCell, ScheduleIndividualData, ScheduleGeneralData } from "./types";
 import { formatMXN } from "@/lib/money";
 import { canViewPlan } from "@/modules/training/service";
 
@@ -147,4 +149,86 @@ export async function trainingReport(ctx: AuthContext, id: string, receipt: bool
       receipt: receipt ? { title: "Recibí capacitación (colaborador)", name: fullName(emp), note: "Recibí la capacitación de los temas marcados como aprendidos y el material de apoyo de mi puesto." } : undefined,
     }),
   };
+}
+
+// ------------------------------------------------------------------ Horarios
+
+function scheduleCell(c: PlanCell | undefined): ScheduleCell {
+  if (!c) return { label: "—", kind: "empty" };
+  if (c.kind === "work") return { label: c.label, detail: c.detail, kind: "work", color: c.color };
+  if (c.kind === "rest") return { label: "DESCANSO", kind: "rest" };
+  return { label: c.label.toUpperCase(), detail: c.requested ? "por aprobar" : undefined, kind: "absence" };
+}
+
+/** Horario individual (1 a 4 semanas) para entregar al colaborador, con «Recibí» opcional. */
+export async function scheduleIndividualReport(ctx: AuthContext, employeeId: string, q: URLSearchParams, receipt: boolean): Promise<Report> {
+  const emp = await db.employee.findFirst({ where: { id: employeeId, organizationId: ctx.orgId }, include: { position: true } });
+  if (!emp) throw new NotFoundError();
+  const own = ctx.user.employeeId === emp.id && can(ctx, "schedules:view_own");
+  if (!own && !can(ctx, "schedules:view", emp.branchId)) throw new ForbiddenError();
+  const weeks = Math.min(4, Math.max(1, Number(q.get("semanas") ?? 1) || 1));
+  const monday = mondayOfDate(q.get("semana"));
+  const plan = await loadBranchPlan(ctx, emp.branchId, monday, weeks * 7);
+  const restDays = new Set<string>();
+  const data: ScheduleIndividualData = {
+    person: { name: fullName(emp), position: emp.position?.title ?? null, branch: plan.branch.name },
+    weeks: Array.from({ length: weeks }, (_, w) => {
+      const dates = plan.dates.slice(w * 7, w * 7 + 7);
+      let minutes = 0;
+      const days = dates.map((date, i) => {
+        const c = plan.cells[`${emp.id}:${date}`];
+        if (c?.kind === "rest") restDays.add(WEEKDAYS[i]!);
+        minutes += plan.cellMinutes[`${emp.id}:${date}`] ?? 0;
+        return { day: WEEKDAYS[i]!, date: formatDate(new Date(`${date}T12:00:00Z`)), cell: scheduleCell(c) };
+      });
+      return { label: `Semana del ${formatDate(new Date(`${dates[0]}T12:00:00Z`))} al ${formatDate(new Date(`${dates[6]}T12:00:00Z`))}`, days, hours: `${(minutes / 60).toFixed(1)} h` };
+    }),
+    restDays: restDays.size ? [...restDays].join(", ") : "Sin descanso planeado",
+    notes: ["Llegue 10 minutos antes de su hora de entrada.", "Si necesita cambiar un día, avise a su jefe con anticipación; los cambios quedan registrados."],
+  };
+  const branchName = plan.branch.name;
+  const meta = await baseMeta(ctx, "Horario de trabajo", emp.branchId, branchName, {
+    subtitle: `${fullName(emp)}${emp.position ? ` — ${emp.position.title}` : ""}`,
+    receipt: receipt ? { title: "Recibí mi horario (colaborador)", name: fullName(emp), note: "Recibí y conozco mi horario de trabajo de las semanas indicadas." } : undefined,
+  });
+  meta.fileName = `horario-${slug(fullName(emp))}-${plan.dates[0]}.pdf`;
+  return { kind: "schedule-individual", data, meta };
+}
+
+/** Horario general de la sucursal (una semana, hoja horizontal) con la cobertura de mañana y tarde. */
+export async function scheduleGeneralReport(ctx: AuthContext, q: URLSearchParams): Promise<Report> {
+  const branchId = q.get("sucursal") || ctx.activeBranchId;
+  if (!branchId) throw new AppError("Elija una sucursal para descargar su horario general.");
+  const monday = mondayOfDate(q.get("semana"));
+  const plan = await branchPlan(ctx, branchId, monday, 7);
+  const halfText = (d: (typeof plan.days)[number], row: number) => {
+    const part = (h: (typeof d.summary)["morning"], tag: string) => {
+      if (!h) return { t: "", ok: true };
+      const have = row < 0 ? h.minTotal : h.rules[row]!.minHave;
+      const need = row < 0 ? Math.max(1, plan.branch.minStaff) : h.rules[row]!.need;
+      return { t: `${tag} ${have}/${need}`, ok: have >= need };
+    };
+    const m = part(d.summary.morning, "M");
+    const t = part(d.summary.afternoon, "T");
+    return { text: `${m.t}  ${t.t}${m.ok && t.ok ? "" : "  FALTA"}`, ok: m.ok && t.ok };
+  };
+  let total = 0;
+  const data: ScheduleGeneralData = {
+    days: plan.dates.map((date, i) => ({ day: WEEKDAYS_SHORT[i]!, date: date.slice(8) + "/" + date.slice(5, 7) })),
+    rows: plan.employees.map((e) => {
+      total += plan.hours[e.id] ?? 0;
+      return { name: e.name, position: e.position, cells: plan.dates.map((date) => scheduleCell(plan.cells[`${e.id}:${date}`])), hours: (plan.hours[e.id] ?? 0).toFixed(1) };
+    }),
+    coverage: [
+      { label: "Tienda (total)", values: plan.days.map((d) => halfText(d, -1)) },
+      ...plan.rules.map((r, i) => ({ label: r.name, values: plan.days.map((d) => halfText(d, i)) })),
+    ],
+    alerts: plan.days.flatMap((d, i) => d.alerts.map((a) => `${WEEKDAYS[i]} ${a.from}–${a.to}: ${a.text}`)),
+    hours: `${total.toFixed(1)} h`,
+  };
+  const meta = await baseMeta(ctx, "Horario general", branchId, plan.branch.name, {
+    subtitle: `Semana del ${formatDate(monday)} al ${formatDate(addDays(monday, 6))} · abre ${plan.branch.openTime ?? DEFAULT_OPEN}, cierra ${plan.branch.closeTime ?? DEFAULT_CLOSE}`,
+    orientation: "landscape",
+  });
+  return { kind: "schedule-general", data, meta };
 }

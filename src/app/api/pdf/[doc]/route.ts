@@ -6,7 +6,7 @@ import { renderReport } from "@/server/pdf/render";
 import {
   identityReport, objectiveReport, objectivesReport, overviewReport, pestelReport, plansReport, risksReport, strategicPlanReport, swotReport,
 } from "@/modules/reports/strategy";
-import { trainingReport, jobPosterReport, orgChartReport, positionDescriptionReport } from "@/modules/reports/people";
+import { trainingReport, jobPosterReport, orgChartReport, positionDescriptionReport, scheduleIndividualReport, scheduleGeneralReport } from "@/modules/reports/people";
 import type { AuthContext } from "@/server/authz";
 import type { Report } from "@/modules/reports/types";
 
@@ -28,6 +28,8 @@ const LOADERS: Record<string, { needsId: boolean; load: Loader }> = {
   organigrama: { needsId: false, load: (c) => orgChartReport(c) },
   capacitacion: { needsId: true, load: (c, id, _q, r) => trainingReport(c, id, r) },
   "cartel-vacante": { needsId: true, load: (c, id) => jobPosterReport(c, id) },
+  "horario-individual": { needsId: true, load: scheduleIndividualReport },
+  "horario-general": { needsId: false, load: (c, _id, q) => scheduleGeneralReport(c, q) },
   "descripcion-puesto": { needsId: false, load: (c, _id, q, r) => positionDescriptionReport(c, q, r) },
 };
 

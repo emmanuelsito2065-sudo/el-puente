@@ -31,7 +31,7 @@ export default async function DaysOffPage({ searchParams }: { searchParams: Prom
   return (
     <Card>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
-        <p className="text-sm text-muted">Las ausencias aprobadas bloquean la asignación de turnos en esas fechas. Nadie aprueba sus propias solicitudes.</p>
+        <p className="text-sm text-muted">Vacaciones, incapacidades y permisos. Cuando se aprueban, ese día ya no se le puede poner turno y aparece en la cuadrícula. Los descansos de un solo día se ponen directo en la Semana. Nadie aprueba sus propias solicitudes.</p>
         {(full || ctx.user.employeeId) && (
           <FormDialog title="Registrar descanso o ausencia" triggerLabel="Nueva solicitud" action={requestDayOffAction}
             defaultValues={{ type: "REST", employeeId: selfOpt[0]?.value ?? "" }}

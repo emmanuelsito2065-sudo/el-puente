@@ -36,6 +36,7 @@ export const LABELS = {
   MaterialAudience: { EMPLOYEE: ["Para el colaborador", "info"], TRAINER: ["Para quien capacita", "warning"] },
   Recommendation: { STRONG_YES: ["Muy recomendable", "positive"], YES: ["Recomendable", "positive"], MAYBE: ["Con reservas", "warning"], NO: ["No recomendable", "negative"] },
   DayOffType: { REST: ["Descanso", "neutral"], VACATION: ["Vacaciones", "info"], SICK: ["Incapacidad", "warning"], PERMIT: ["Permiso", "neutral"], HOLIDAY: ["Día festivo", "positive"] },
+  ShiftKind: { NORMAL: ["Corrido", "info"], SPLIT: ["Partido (dos bloques)", "neutral"], SUPPORT: ["Apoyo (cubre a alguien)", "warning"] },
   ApprovalStatus: { REQUESTED: ["Solicitado", "warning"], APPROVED: ["Aprobado", "positive"], REJECTED: ["Rechazado", "negative"] },
   EvaluationStatus: { DRAFT: ["Borrador", "neutral"], SUBMITTED: ["Enviada", "info"], ACKNOWLEDGED: ["Revisada con el empleado", "positive"] },
   BonusPlanStatus: { DRAFT: ["Borrador", "neutral"], ACTIVE: ["Activo", "positive"], CLOSED: ["Cerrado", "neutral"] },
