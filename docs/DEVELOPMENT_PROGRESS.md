@@ -68,6 +68,21 @@ Revisión estratégica del manejo de sucursales: se confirmó que no existe lím
 - **Aislamiento**: cada formato y la gráfica se arman con `canRead`/`branchScope`/`financeScope`; pruebas de integración verifican que un gerente nunca obtiene datos, PDF ni logo de otra sucursal.
 - Pruebas: 117 unitarias/integración y 8 E2E (4 nuevas de la Sección 1); todas aprobadas.
 
+## Cambio del 09/12/2026: Sección 2 (Personas) aprobada y terminada
+
+Detalle de lo acordado en `docs/SECCION_2_PERSONAS.md`. Migración aditiva `20261208200000_personas_seccion2` (sin borrar datos).
+
+- **Organización**: organigrama clásico (general y por sucursal) con fotos, PDF del organigrama, descripción de puestos con PDF y «Recibí», versiones guardadas.
+- **Recursos humanos**: ayuda ⓘ en cada campo, foto del colaborador, listas vacías con botón para crear.
+- **Reclutamiento en 10 pasos**: vacante sencilla (9 campos), pasos 1–3 por vacante (descripción, perfil, publicación con cartel PDF), pasos 4–9 por candidato (filtro, cuestionario exprés de Google Forms, 2 referencias, entrevista con guía, elección y agradecimiento, periodo de prueba), paso 10 capacitación. Solicitud manual con aviso de privacidad obligatorio; plantilla de aviso (debe revisarla un abogado).
+- **Capacitación**: plan automático al contratar con las responsabilidades y procedimientos del puesto, por semanas, con palomeo, material por puesto (para el colaborador / para quien capacita), evaluación final y PDF con «Recibí».
+- **Procedimientos**: «Cómo se ve bien hecho», «Errores comunes» y foto por paso.
+- **Horarios**: cuadrícula semanal persona × día con un clic (plantilla, descanso o vacío), turnos corridos, partidos (dos bloques) y de apoyo (a quién cubre); cobertura por media hora (mínimo en tienda y mínimos por grupo de puestos mañana/tarde) en verde/amarillo/rojo con alertas y sugerencias de quién está libre; copiar semana; llenar el mes con una semana modelo y rotación entre personas del mismo puesto (solo días vacíos); configuración del horario de la tienda; historial de cambios; PDF individual con «Recibí» y PDF general horizontal. Siempre de una sola sucursal a la vez.
+- **Responsabilidades**: «Mis responsabilidades» y PDF por persona con «Recibí».
+- **Desempeño**: escala 1–5 explicada, plantilla por puesto (5 criterios generales + uno por responsabilidad), autoevaluación comparada con la del jefe, sugerencia de plan de capacitación si sale menos de 3 y última evaluación junto a cada bono.
+- **Aislamiento**: pruebas de integración nuevas (`tests/integration/personas.test.ts`) verifican que un gerente de sucursal no planea, copia, configura ni consulta horarios de otra sucursal, no usa plantillas o puestos ajenos, no crea capacitación ni toca vacantes de otra sucursal, y que solo la persona llena su autoevaluación.
+- Pruebas: 145 unitarias/integración y 8 E2E (flujo de reclutamiento actualizado a los 10 pasos); todas aprobadas.
+
 ## Errores conocidos
 
 Ninguno abierto tras la última corrida de pruebas. Corregidos durante el desarrollo: comparación de turnos sin id (detectado por pruebas), lectura de registros existentes en actualizaciones (estrategia, finanzas), esquemas en archivos de Server Actions, exportaciones no permitidas en páginas, uso de flotantes en un saldo.

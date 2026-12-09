@@ -4,7 +4,7 @@ Orden de ejecución al final: 2.1 Organización → 2.2 Recursos humanos → 2.3
 2.5 Responsabilidades → 2.6 Desempeño y bonos. Antes de ejecutar: leer al propietario el resumen completo y
 pedir su aprobación. Luego: pruebas completas, PDF/capturas de muestra, push, y que él actualice el servidor.
 
-Estado: **APROBADO por el propietario el 08/12/2026 — en ejecución.** ("así todo está bien… haz los cambios… ejecuta
+Estado: **APROBADO por el propietario el 08/12/2026 — TERMINADO el 09/12/2026** (pendiente de instalar en el servidor). ("así todo está bien… haz los cambios… ejecuta
 todo esto ahora"). Evaluaciones y Bonos no se revisaron a detalle: se conservan, con las conexiones de D1–D4.
 
 Regla permanente: las sucursales nunca mezclan información (pantallas, organigramas, PDF, fotos).
@@ -130,7 +130,7 @@ colaborador** y ahí se agrega todo lo que necesita (propuesta aprobada por el p
 - **plan de capacitación con la duración del periodo de prueba elegido en el paso 9** (30 días, 2 meses, etc.);
 - **evaluación al final del periodo de prueba** (confirmado);
 - PDF con firma "Recibí capacitación".
-## 2.4 Horarios — en revisión
+## 2.4 Horarios — terminado
 Al propietario NO le gusta cómo está hoy. Hay "una desorganización muy fuerte"; debe quedar muy claro.
 
 **Cómo trabaja la empresa: horarios turnados (turno partido).** El colaborador entra en la mañana, trabaja, se va

@@ -84,7 +84,7 @@ describe("crear a partir de una sucursal modelo", () => {
     expect(posCopy.reportsTo?.branchId).toBe(n.id);
     expect(posCopy.departmentId).toBe(childCopy.id);
     expect(posCopy.responsibilities).toHaveLength(1);
-    expect(await db.shift.count({ where: { branchId: n.id } })).toBe(1);
+    expect(await db.shift.count({ where: { branchId: n.id, name: "Vespertino Juárez" } })).toBe(1);
     const list = await db.checklistTemplate.findFirstOrThrow({ where: { branchId: n.id }, include: { items: true } });
     expect(list.items).toHaveLength(2);
     const procs = await db.procedure.findMany({ where: { branchId: n.id } });

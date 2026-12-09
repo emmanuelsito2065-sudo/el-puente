@@ -80,9 +80,9 @@ test("1-4. inicio de sesión, sucursal, usuario con rol por sucursal y aviso de 
   // Aviso de privacidad (requisito para publicar vacantes)
   await page.goto("/reclutamiento/aviso");
   const form = page.locator("main form").first();
-  await field(form, "value").fill("Aviso de privacidad de prueba E2E. Responsable: Dulcería y Abarrotes El Puente.");
-  await form.getByRole("button", { name: "Guardar" }).click();
-  await expect(page.getByText("Aviso actualizado").first()).toBeVisible();
+  await field(form, "value").fill("Aviso de privacidad de prueba E2E. Responsable: Dulcería y Abarrotes El Puente, con domicilio de prueba. Los datos de los candidatos se usan solo para evaluar su solicitud de empleo, se guardan por un año y pueden pedir su acceso, corrección o cancelación por correo.");
+  await form.getByRole("button", { name: "Guardar aviso" }).click();
+  await expect(page.getByText("Aviso guardado").first()).toBeVisible();
 
   // Empleado en la sucursal principal (para probar aislamiento después)
   await page.goto("/rh");
@@ -95,16 +95,15 @@ test("1-4. inicio de sesión, sucursal, usuario con rol por sucursal y aviso de 
   shared.principalEmployeeUrl = new URL(page.url()).pathname;
 });
 
-test("5-8. vacante, solicitud pública sin cuenta, evaluación y contratación", async ({ page, browser }) => {
+test("5-8. vacante en 10 pasos, solicitud pública sin cuenta, filtros y contratación", async ({ page, browser }) => {
   await login(page, ADMIN.email, ADMIN.password);
   await page.goto("/reclutamiento");
   await page.getByRole("button", { name: "Nueva vacante" }).click();
   await field(dialog(page), "title").fill("Auxiliar de piso E2E");
   await field(dialog(page), "branchId").selectOption({ label: "Sucursal Juárez" });
-  await field(dialog(page), "description").fill("Atención a clientes y acomodo de mercancía en piso de venta.");
   await dialog(page).getByRole("button", { name: "Guardar" }).click();
-  await expect(page).toHaveURL(/\/reclutamiento\/vacantes\//);
-  await confirm(page, "Publicar");
+  await expect(page).toHaveURL(/\/reclutamiento\/pasos\?vacante=/);
+  await confirm(page, "Publicar vacante");
   const link = page.getByLabel("Enlace");
   await expect(link).toBeVisible();
   shared.publicUrl = await link.inputValue();
@@ -124,26 +123,41 @@ test("5-8. vacante, solicitud pública sin cuenta, evaluación y contratación",
   await expect(pub.getByText("Recibimos su solicitud")).toBeVisible();
   await anon.close();
 
-  // 7. Evaluación: revisión, preselección, entrevista con resultado, selección
+  // 7. Pasos 4 a 8: primer filtro, cuestionario, referencias, entrevista y elección
   await page.goto("/reclutamiento/solicitudes");
   await page.getByRole("link", { name: "Ana Candidata" }).click();
-  await confirm(page, "→ En revisión");
-  await confirm(page, "→ Preseleccionado");
-  await page.getByRole("button", { name: "Programar" }).click();
+  await page.getByRole("button", { name: "Pasa", exact: true }).click();
+  await dialog(page).getByRole("button", { name: "Guardar" }).click();
+  await expect(page.getByText("Pasa el filtro").first()).toBeVisible();
+  await page.getByRole("button", { name: "Registrar resultado" }).first().click();
+  await dialog(page).getByRole("button", { name: "Guardar" }).click();
+  await expect(dialog(page)).toBeHidden();
+  for (const name of ["Jefa anterior", "Encargado anterior"]) {
+    await page.getByRole("button", { name: "Agregar referencia" }).click();
+    await field(dialog(page), "name").fill(name);
+    await field(dialog(page), "result").selectOption("POSITIVE");
+    await dialog(page).getByRole("button", { name: "Guardar" }).click();
+    await expect(dialog(page)).toBeHidden();
+  }
+  await expect(page.getByText("2 de 2 verificadas")).toBeVisible();
+  await page.getByRole("button", { name: "Programar entrevista" }).click();
   await field(dialog(page), "scheduledAt").fill("2026-12-15T10:00");
   await dialog(page).getByRole("button", { name: "Guardar" }).click();
-  await expect(page.getByText("Entrevista programada").first()).toBeVisible();
-  await page.getByRole("button", { name: "Registrar resultado" }).click();
+  await expect(dialog(page)).toBeHidden();
+  await page.getByRole("button", { name: "Registrar resultado" }).first().click();
   await field(dialog(page), "recommendation").selectOption("YES");
   await dialog(page).getByRole("button", { name: "Guardar" }).click();
   await expect(dialog(page)).toBeHidden();
-  await confirm(page, "→ Seleccionado");
+  await confirm(page, "Elegir a esta persona");
 
-  // 8. Contratación: convierte la solicitud en expediente sin recapturar
+  // 8-9. Periodo de prueba y contratación: crea el expediente y su plan de capacitación
+  await page.getByRole("button", { name: "Acordar periodo de prueba" }).click();
+  await dialog(page).getByRole("button", { name: "Guardar" }).click();
+  await expect(dialog(page)).toBeHidden();
   await page.getByRole("button", { name: "Contratar" }).click();
   await dialog(page).getByRole("button", { name: "Guardar" }).click();
-  await expect(page).toHaveURL(/\/rh$/);
-  await expect(page.getByRole("link", { name: /Ana Candidata/ })).toBeVisible();
+  await expect(page).toHaveURL(/\/reclutamiento\/capacitacion$/);
+  await expect(page.getByText(/Ana Candidata/).first()).toBeVisible();
 });
 
 test("9-14. finanzas, presupuesto, tarea, reunión, mantenimiento y reportes", async ({ page }) => {
